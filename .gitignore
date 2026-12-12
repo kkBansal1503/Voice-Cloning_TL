@@ -1,0 +1,39 @@
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Audio files (allow small test samples in samples/ only)
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+!samples/*.wav
+
+# Generated outputs & temporary files
+outputs/
+tmp/
+
+# Model weights & checkpoints
+checkpoints/
+models/
+*.pth
+*.pt
+*.bin
+*.ckpt
+*.safetensors
+
+# Environment variables & secrets
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
