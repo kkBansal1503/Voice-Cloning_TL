@@ -1,6 +1,6 @@
 """
-Week 1 Milestone: Load .wav audio and visualize its Waveform + Log-Mel Spectrogram.
-Supports single-clip analysis and side-by-side two-speaker comparison.
+Week 1 Audio DSP Module: Load .wav audio and visualize Waveforms + Log-Mel Spectrograms.
+Supports single-clip analysis and side-by-side two-speaker comparison with a clean shared colorbar.
 """
 
 import argparse
@@ -40,7 +40,7 @@ def compute_log_mel_spectrogram(
     fmax: int = 8000,
 ) -> np.ndarray:
     """Compute an 80-band log-Mel spectrogram in decibels (dB)."""
-    # Step 1: Compute STFT magnitude squared and project onto Mel filterbank
+    # Step 1: Compute STFT power and project onto Mel filterbank
     mel_power = librosa.feature.melspectrogram(
         y=y,
         sr=sr,
@@ -72,7 +72,13 @@ def plot_single_clip(
     duration = len(y) / sr
     print(f"Loaded '{audio_path}' | sr={sr} Hz | duration={duration:.2f}s | mel_shape={mel_db.shape}")
 
-    fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True, gridspec_kw={"height_ratios": [1, 2]})
+    fig, axes = plt.subplots(
+        2,
+        1,
+        figsize=(10, 6),
+        sharex=True,
+        gridspec_kw={"height_ratios": [1, 2]},
+    )
 
     # Top panel: Time-domain waveform
     librosa.display.waveshow(y, sr=sr, ax=axes[0], color="#1f77b4")
@@ -98,7 +104,7 @@ def plot_single_clip(
     axes[1].set_xlabel("Time (s)")
 
     fig.colorbar(img, ax=axes[1], format="%+2.0f dB")
-    fig.tight_layout()
+    fig.subplots_adjust(left=0.09, right=0.96, top=0.93, bottom=0.10, hspace=0.28)
 
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=150)
@@ -124,7 +130,12 @@ def plot_comparison(
         (label_b, *load_and_prepare_audio(path_b, target_sr=sr)),
     ]
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 7), gridspec_kw={"height_ratios": [1, 2]})
+    fig, axes = plt.subplots(
+        2,
+        2,
+        figsize=(14, 7),
+        gridspec_kw={"height_ratios": [1, 2]},
+    )
     img = None
 
     for col, (label, y, clip_sr) in enumerate(clips):
@@ -132,7 +143,7 @@ def plot_comparison(
 
         # Row 0: Waveform
         librosa.display.waveshow(y, sr=clip_sr, ax=axes[0, col], color="#1f77b4")
-        axes[0, col].set_title(f"{label} — Waveform ({len(y)/clip_sr:.2f}s)")
+        axes[0, col].set_title(f"{label} — Waveform ({len(y) / clip_sr:.2f}s)")
         axes[0, col].set_ylim(-1.05, 1.05)
         axes[0, col].set_ylabel("Amplitude" if col == 0 else "")
 
@@ -153,8 +164,17 @@ def plot_comparison(
         axes[1, col].set_xlabel("Time (s)")
         axes[1, col].set_ylabel("Frequency (Hz)" if col == 0 else "")
 
-    fig.colorbar(img, ax=axes[1, :].ravel().tolist(), format="%+2.0f dB")
-    fig.tight_layout()
+    # Leave room on the right for the shared colorbar without triggering tight_layout warnings
+    fig.subplots_adjust(
+        left=0.07,
+        right=0.89,
+        top=0.93,
+        bottom=0.10,
+        wspace=0.18,
+        hspace=0.28,
+    )
+    cbar_ax = fig.add_axes([0.91, 0.10, 0.018, 0.52])
+    fig.colorbar(img, cax=cbar_ax, format="%+2.0f dB")
 
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=150)
@@ -166,7 +186,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate Mel-spectrograms from .wav clips.")
     parser.add_argument("wav_path", help="Path to the primary .wav file")
     parser.add_argument("--compare", help="Optional second .wav file for side-by-side comparison")
-    parser.add_argument("--out", default="outputs/mel_spectrogram.png", help="Output PNG path")
+    parser.add_argument("--out", default="outputs/spectrogram.png", help="Output PNG path")
     parser.add_argument("--sr", type=int, default=22050, help="Target sample rate (Hz)")
     parser.add_argument("--n-fft", type=int, default=1024, help="FFT window size in samples")
     parser.add_argument("--hop", type=int, default=256, help="Hop length between frames")
