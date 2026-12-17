@@ -1,0 +1,14 @@
+# Ignore all local audio recordings in data/
+data/*
+!data/.gitkeep
+!data/ref/
+data/ref/*
+!data/ref/.gitkeep
+*.ogg
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
