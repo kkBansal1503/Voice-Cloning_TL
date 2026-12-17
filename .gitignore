@@ -1,0 +1,12 @@
+# audio data and model files stay out of git
+data/
+*.wav
+*.flac
+*.mp3
+*.tar.bz2
+*.pth
+*.pt
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

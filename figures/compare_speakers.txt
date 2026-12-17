@@ -1,0 +1,5 @@
+speaker   dur s  F0 med  F0 range  voiced  centroid
+clb        3.69   178.8      77.5    0.74      1130
+slt        3.35   193.8      73.7    0.73      1351
+bdl        3.24   132.8      60.6    0.55      1517
+rms        3.00    88.9      35.8    0.54      1095
