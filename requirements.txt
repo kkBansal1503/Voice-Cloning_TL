@@ -1,0 +1,9 @@
+# Core audio processing and Week 1 analysis dependencies
+librosa>=0.10.0
+soundfile>=0.12.0
+numpy>=1.24.0
+scipy>=1.10.0
+matplotlib>=3.7.0
+
+# Testing
+pytest>=7.4.0
