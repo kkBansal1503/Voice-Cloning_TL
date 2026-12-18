@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache and test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated outputs and local audio artifacts
+outputs/
+*.png
+
+# Editor / OS files
+.vscode/
+.DS_Store
+Thumbs.db
