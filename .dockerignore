@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+**/__pycache__
+.studio_outputs
+.ruff_cache
+pretrained_models
+figures
+tests
+week1
+week2
+week4
+scripts
+*.egg-info

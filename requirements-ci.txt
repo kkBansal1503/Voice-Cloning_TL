@@ -1,0 +1,13 @@
+# Light dependencies for CI: no PyTorch or models. Tests that need AudioSeal skip themselves.
+fastapi>=0.168,<0.169
+gradio==6.17.3
+httpx==0.29.0
+jiwer==4.0.0
+librosa==0.11.0
+matplotlib==3.11.2
+numpy==2.4.6
+pandas==3.1.2
+pytest==9.2.0
+python-multipart==0.0.36
+scipy==1.17.1
+soundfile==0.14.0

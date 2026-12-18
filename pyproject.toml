@@ -1,0 +1,30 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: downloads or runs neural models (AudioSeal)"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+extend-exclude = ["week2/kaggle_openvoice", "week2/kaggle_xtts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "RUF"]
+ignore = ["E402", "E731", "RUF001", "RUF002", "RUF003"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voiceclone"
+version = "0.4.0"
+description = "Voice Cloning & Speech Synthesis Studio: zero-shot voice cloning, evaluation and AI watermarking"
+requires-python = ">=3.10,<3.13"
+authors = [{ name = "Hardik Gautam" }]
+
+[tool.setuptools]
+packages = ["voiceclone"]
+
+[tool.ruff.lint.per-file-ignores]
+"week4/build_site_assets.py" = ["E501"]  # HTML templates

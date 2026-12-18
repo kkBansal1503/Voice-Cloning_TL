@@ -1,0 +1,15 @@
+{
+  "id": "hardikgautam25/openvoice-v2-zero-shot-cmu-arctic",
+  "title": "OpenVoice V2 zero-shot CMU ARCTIC",
+  "code_file": "openvoice_zero_shot.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "hardikgautam25/cmu-arctic-voice-clone-eval"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

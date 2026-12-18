@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install system audio library
+        run: sudo apt-get update && sudo apt-get install -y libsndfile1
+      - name: Install light dependencies
+        run: pip install -r requirements-ci.txt ruff && pip install -e . --no-deps
+      - name: Lint
+        run: ruff check .
+      - name: Tests (no models)
+        run: pytest -q -m "not slow"
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t voiceclone .
+      - name: Smoke test the API container (no model download)
+        run: |
+          docker run -d --name vc -p 8000:8000 voiceclone
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health && break; sleep 2; done
+          curl -fs http://127.0.0.1:8000/health | grep '"status":"ok"'
+          curl -fs -X POST http://127.0.0.1:8000/v1/consent | grep challenge_id
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/v1/clone)" = "422"
+          docker logs vc | tail -5
+      - name: Stop container
+        if: always()
+        run: docker rm -f vc || true

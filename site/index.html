@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Cloning &amp; Speech Synthesis Studio</title>
+<meta name="description" content="Zero-shot voice cloning with XTTS-v2 and OpenVoice V2, measured on CMU ARCTIC speakers, with an inaudible AI watermark.">
+<style>
+  :root {
+    --bg: #fbfaf7; --ink: #1d1d1b; --muted: #5f5e59; --line: #e3e0d8; --card: #ffffff;
+    --accent: #1f5f8b; --xtts: #1f77b4; --ov: #e07b1a; --real: #2b8a3e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 36px; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; }
+  h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  p { margin: 0 0 14px; }
+  .lede { font-size: 1.1rem; color: var(--muted); max-width: 720px; }
+  .meta { font-size: 0.9rem; color: var(--muted); }
+  a { color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 26px 0 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 0.88rem; color: var(--muted); }
+  .sentence { background: var(--card); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 0 0 18px; font-style: italic; }
+  .speakers { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; }
+  .spk { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .spk small { color: var(--muted); }
+  .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; margin-top: 10px; }
+  .row label { font-size: 0.88rem; }
+  .row label i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  audio { width: 100%; height: 36px; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: 0.93rem; margin: 10px 0 8px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+  th { font-weight: 600; background: #f3f1ec; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: 600; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+  ol.steps { padding-left: 20px; }
+  ol.steps li { margin-bottom: 6px; }
+  .note { font-size: 0.9rem; color: var(--muted); }
+  footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px; font-size: 0.86rem; color: var(--muted); }
+  @media (max-width: 520px) { .speakers { grid-template-columns: 1fr; } .row { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Voice Cloning &amp; Speech Synthesis Studio</h1>
+  <p class="lede">Give it a few seconds of someone's voice and any text, and it speaks the text in that voice. This project compares two open-source zero-shot cloning models, measures how close the clones get, and marks every clone with an inaudible watermark.</p>
+  <p class="meta">Hardik Gautam · Tinkering Lab Winter Projects 2026 · <a href="https://github.com/gautamhardik/Voice-Cloning_TL/tree/gautamhardik">Code on GitHub</a></p>
+  <!--GEN:stats--><div class="stats">
+    <div class="stat"><b>0.443</b><span>XTTS-v2 similarity to the speaker's real recordings it never saw (same speaker: 0.684, different speaker: 0.089)</span></div>
+    <div class="stat"><b>59%</b><span>of the gap from "different person" to "same person" closed by XTTS-v2 (OpenVoice V2: 23%)</span></div>
+    <div class="stat"><b>0 / 4528</b><span>real CMU recordings wrongly flagged as watermarked; 120 / 120 watermarked clones detected</span></div>
+  </div><!--/GEN:stats-->
+</header>
+
+<h2>Listen</h2>
+<p>Each model heard about 10 seconds of the speaker reading other sentences, then spoke this sentence, which it had never heard that speaker say:</p>
+<p class="sentence">"Not at this particular case, Tom, apologized Whittemore."</p>
+<div class="speakers">
+  <div class="spk"><h3>clb <small>· female</small></h3>
+    <div class="row"><label>Reference given</label><audio controls preload="none" src="assets/audio/clb_reference.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--real)"></i>Real recording</label><audio controls preload="none" src="assets/audio/clb_real.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--xtts)"></i>XTTS-v2 clone</label><audio controls preload="none" src="assets/audio/clb_xtts.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--ov)"></i>OpenVoice V2 clone</label><audio controls preload="none" src="assets/audio/clb_openvoice.mp3"></audio></div>
+  </div>
+  <div class="spk"><h3>slt <small>· female</small></h3>
+    <div class="row"><label>Reference given</label><audio controls preload="none" src="assets/audio/slt_reference.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--real)"></i>Real recording</label><audio controls preload="none" src="assets/audio/slt_real.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--xtts)"></i>XTTS-v2 clone</label><audio controls preload="none" src="assets/audio/slt_xtts.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--ov)"></i>OpenVoice V2 clone</label><audio controls preload="none" src="assets/audio/slt_openvoice.mp3"></audio></div>
+  </div>
+  <div class="spk"><h3>bdl <small>· male</small></h3>
+    <div class="row"><label>Reference given</label><audio controls preload="none" src="assets/audio/bdl_reference.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--real)"></i>Real recording</label><audio controls preload="none" src="assets/audio/bdl_real.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--xtts)"></i>XTTS-v2 clone</label><audio controls preload="none" src="assets/audio/bdl_xtts.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--ov)"></i>OpenVoice V2 clone</label><audio controls preload="none" src="assets/audio/bdl_openvoice.mp3"></audio></div>
+  </div>
+  <div class="spk"><h3>rms <small>· male</small></h3>
+    <div class="row"><label>Reference given</label><audio controls preload="none" src="assets/audio/rms_reference.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--real)"></i>Real recording</label><audio controls preload="none" src="assets/audio/rms_real.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--xtts)"></i>XTTS-v2 clone</label><audio controls preload="none" src="assets/audio/rms_xtts.mp3"></audio></div>
+    <div class="row"><label><i style="background:var(--ov)"></i>OpenVoice V2 clone</label><audio controls preload="none" src="assets/audio/rms_openvoice.mp3"></audio></div>
+  </div>
+</div>
+<p class="note">All clones on this page carry the AudioSeal watermark described below. The XTTS-v2 clones are outputs of a model under the <a href="https://coqui.ai/cpml">Coqui Public Model License</a>: non-commercial use only, and these terms apply to anyone who gets a copy.</p>
+
+<h2>Results</h2>
+<!--GEN:results_intro--><p>4 speakers × 30 held-out sentences × 3 reference lengths per model. <b>Speaker similarity</b> is the cosine between ECAPA speaker embeddings of the clone and of the speaker's real recordings of <i>other</i> sentences, which the model never heard. <b>Gap closed</b> places it between a different speaker (0%) and the speaker's own recordings (100%). <b>Word error rate</b> compares a Whisper transcript with the text (pooled over all words).</p>
+<figure><img src="assets/model_comparison.png" alt="Held-out speaker similarity with 95% confidence intervals, and word error rate, by reference length"><figcaption>Left: similarity to held-out real recordings, with 95% bootstrap confidence intervals and the same-speaker and different-speaker levels. Right: word error rate.</figcaption></figure>
+<table>
+  <thead><tr><th>System</th><th>Reference</th><th class="n">Held-out similarity (95% CI)</th><th class="n">Gap closed</th><th class="n">Word error rate</th></tr></thead>
+  <tbody>
+    <tr><td>Real recording, same speaker</td><td>—</td><td class="n">0.684</td><td class="n">100%</td><td class="n">1.3%</td></tr>
+    <tr><td>Real recording, different speaker</td><td>—</td><td class="n">0.089</td><td class="n">0%</td><td class="n">—</td></tr>
+    <tr class="best"><td>XTTS-v2</td><td>10 s</td><td class="n">0.443 <small>(0.427–0.457)</small></td><td class="n">59%</td><td class="n">2.8%</td></tr>
+    <tr><td>XTTS-v2</td><td>6 s</td><td class="n">0.442 <small>(0.429–0.455)</small></td><td class="n">59%</td><td class="n">2.3%</td></tr>
+    <tr><td>XTTS-v2</td><td>3 s</td><td class="n">0.408 <small>(0.391–0.424)</small></td><td class="n">54%</td><td class="n">2.4%</td></tr>
+    <tr><td>OpenVoice V2</td><td>10 s</td><td class="n">0.225 <small>(0.209–0.241)</small></td><td class="n">23%</td><td class="n">4.5%</td></tr>
+    <tr><td>OpenVoice V2</td><td>6 s</td><td class="n">0.220 <small>(0.204–0.236)</small></td><td class="n">22%</td><td class="n">4.8%</td></tr>
+    <tr><td>OpenVoice V2</td><td>3 s</td><td class="n">0.221 <small>(0.204–0.236)</small></td><td class="n">22%</td><td class="n">4.5%</td></tr>
+    <tr><td>MeloTTS base voice (no cloning)</td><td>—</td><td class="n">0.067 <small>(0.056–0.077)</small></td><td class="n">-4%</td><td class="n">3.2%</td></tr>
+  </tbody>
+</table>
+<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice than OpenVoice V2, and their confidence intervals do not overlap. OpenVoice V2 does move its base voice towards the speaker, but it only changes timbre: rhythm and timing stay those of its base voice. For XTTS-v2, paired over the same sentences: from 3 to 6 seconds of reference: +0.034 (95% CI +0.023 to +0.045), a measurable gain; from 6 to 10 seconds of reference: +0.000 (95% CI -0.009 to +0.011), no measurable difference. Word error rates are low for every system; some of the errors are names such as "Whittemore", which the transcriber itself gets wrong.</p>
+<!--/GEN:results_intro-->
+<!--GEN:limits--><p class="note">Limits: 30 sentences per speaker, 4 speakers, all US English studio speech, one sampling seed per clip. XTTS-v2 output varies from run to run, so single clips can score well above or below these averages. OpenVoice V2 is shown with the best of 8 settings tried (embedding method × tau).</p><!--/GEN:limits-->
+
+<h2>How it works</h2>
+<ol class="steps">
+  <li><b>Look at the sound (Week 1).</b> Waveform, FFT spectrum, Mel-spectrogram and pitch of each speaker. Pitch separates the voices clearly (rms ≈ 89 Hz to slt ≈ 194 Hz), but timbre matters too.</li>
+  <li><b>Clone (Week 2).</b> XTTS-v2 and OpenVoice V2 run on a Kaggle T4 GPU. References are 3, 6 and 10 s, built from clips the test sentences never use.</li>
+  <li><b>Measure (Week 3).</b> ECAPA speaker similarity against real recordings and the reference, Whisper word error rate, with real same-speaker and different-speaker baselines for scale.</li>
+  <li><b>Studio (Week 3).</b> A Gradio app: upload or record a voice, confirm consent, type text, hear the clone, compare spectrograms and pitch, see the similarity score.</li>
+  <li><b>Mark it as AI (Week 4).</b> Every clone gets an inaudible AudioSeal watermark carrying a 16-bit studio ID, plus WAV metadata saying it is AI-generated. The studio can check any file for the mark.</li>
+</ol>
+<figure><img src="assets/compare_speakers.png" alt="Mel-spectrograms with pitch for the four speakers"><figcaption>Week 1: the four speakers saying the same sentence, pitch in white.</figcaption></figure>
+
+<h2>Watermark</h2>
+<!--GEN:watermark--><table>
+  <thead><tr><th>Edit (120 XTTS-v2 clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
+  <tbody>
+    <tr><td>unchanged</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>resample 16k</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>mp3</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>opus</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>noise 30dB</td><td class="n">119 / 120</td><td class="n">106 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>noise 20dB</td><td class="n">30 / 120</td><td class="n">10 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>crop 1.5s</td><td class="n">47 / 120</td><td class="n">7 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>speed 1.1x</td><td class="n">6 / 120</td><td class="n">3 / 120</td><td class="n">0 / 120</td></tr>
+  </tbody>
+</table>
+<p>The watermark sits about 32 dB below the speech. On all 4528 real CMU ARCTIC recordings, the detector flagged 0 as watermarked.
+It survives resampling, MP3, Opus, light noise (30 dB), but not heavier noise (20 dB), cutting to 1.5 s, a 10% speed change. So it is a useful signal that audio came from this studio, not proof: a determined person can remove it.</p><!--/GEN:watermark-->
+
+<h2>Responsible use</h2>
+<p>The studio only clones after the user confirms they have the speaker's permission, and every output is watermarked and tagged. All voices on this page come from CMU ARCTIC, a research corpus recorded for speech synthesis.</p>
+
+<footer>
+  <p><b>Built with</b> (not part of this project's own work): XTTS-v2 by Coqui (<a href="https://coqui.ai/cpml">Coqui Public Model License</a>, non-commercial), OpenVoice V2 and MeloTTS by MyShell (MIT), AudioSeal by Meta (MIT), SpeechBrain ECAPA, faster-whisper, librosa, Gradio.</p>
+  <p><b>Voices:</b> CMU ARCTIC databases, Carnegie Mellon University (John Kominek and Alan W Black). Clips here were trimmed, loudness-normalised and, for references, joined. Copyright notice: <a href="assets/audio/COPYING_CMU_ARCTIC.txt">COPYING</a>.</p>
+</footer>
+</main>
+</body>
+</html>

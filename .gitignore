@@ -10,3 +10,12 @@ data/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# site audio samples are published on purpose
+!site/assets/audio/*.mp3
+
+# runtime folders
+.studio_outputs/
+pretrained_models/
+.ruff_cache/
+*.egg-info/
