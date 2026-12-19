@@ -7,8 +7,10 @@ For each speaker it writes:
 and one shared tests.csv (id, text) with test sentences that no reference uses.
 
 Usage:
-    python week2/build_eval_set.py <cmu_arctic_dir> <out_dir> [speaker ...]
+    python week2/build_eval_set.py <cmu_arctic_dir> <out_dir> [--dev] [speaker ...]
 (default speakers: clb slt bdl rms; the accented set uses ksp awb jmk)
+--dev builds a tuning set instead: the next N_DEV sentences after the test sentences, so settings
+can be chosen without looking at the test sentences. The references are the same.
 """
 import csv
 import re
@@ -23,6 +25,7 @@ SPEAKERS = ["clb", "slt", "bdl", "rms"]
 SR = 16000
 REF_SECONDS = [3, 6, 10]
 N_TESTS = 30
+N_DEV = 20
 TARGET_RMS_DB = -20.0   # every clip is scaled to this loudness
 GAP_S = 0.15            # pause inserted between joined clips
 SKIP = {"arctic_a0507"}  # bdl has no transcript for this clip
@@ -62,7 +65,7 @@ def build_reference(spk_dir, seconds):
     return np.concatenate(parts), used
 
 
-def main(arctic_dir, out_dir, speakers=None):
+def main(arctic_dir, out_dir, speakers=None, dev=False):
     arctic_dir, out_dir = Path(arctic_dir), Path(out_dir)
     speakers = speakers or SPEAKERS
     (out_dir / "refs").mkdir(parents=True, exist_ok=True)
@@ -70,7 +73,8 @@ def main(arctic_dir, out_dir, speakers=None):
 
     texts = {s: read_transcripts(arctic_dir / f"cmu_us_{s}_arctic") for s in speakers}
     common = sorted(set.intersection(*(set(t) for t in texts.values())) - SKIP)
-    tests = [i for i in common if i.startswith("arctic_a")][:N_TESTS]
+    a_ids = [i for i in common if i.startswith("arctic_a")]
+    tests = a_ids[N_TESTS:N_TESTS + N_DEV] if dev else a_ids[:N_TESTS]
 
     with open(out_dir / "tests.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -98,4 +102,5 @@ def main(arctic_dir, out_dir, speakers=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3:] or None)
+    rest = sys.argv[3:]
+    main(sys.argv[1], sys.argv[2], [a for a in rest if a != "--dev"] or None, dev="--dev" in rest)

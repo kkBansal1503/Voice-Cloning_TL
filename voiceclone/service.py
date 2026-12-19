@@ -4,6 +4,7 @@ Errors meant for the user are raised as RequestError with a plain message; each 
 turns them into its own error format. Models load on first use.
 """
 import os
+import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -12,10 +13,12 @@ from pathlib import Path
 
 from voiceclone import audio_checks as ac
 from voiceclone import metrics
-from voiceclone.config import XTTS_LANGUAGES
+from voiceclone.config import LANGUAGES
 
 ROOT = Path(__file__).resolve().parents[1]
-CPML_URL = "https://coqui.ai/cpml"
+MODEL_NAME = "Chatterbox"
+# MIT for the code (github.com/resemble-ai/chatterbox LICENSE) and the weights (ResembleAI/chatterbox model card).
+MODEL_LICENSE_URL = "https://github.com/resemble-ai/chatterbox/blob/master/LICENSE"
 MAX_TEXT_CHARS = 400
 OUTPUT_TTL_S = 3600                      # clones are deleted after an hour
 WORK_DIR = Path(os.environ.get("STUDIO_WORK_DIR", ROOT / ".studio_outputs"))
@@ -37,15 +40,27 @@ class CloneResult:
     consent: object = None               # consent.ConsentResult when a spoken consent was checked
 
 
+# The model holds one prepared voice at a time, so requests take turns (the API runs one worker).
+_VOICE_LOCK = threading.Lock()
+
+
 @lru_cache(maxsize=1)
 def models():
-    """Load XTTS-v2 (and warm up the ECAPA speaker encoder) once, on first use."""
-    from TTS.api import TTS
+    """Load Chatterbox (and warm up the ECAPA speaker encoder) once, on first use."""
+    from chatterbox.tts import ChatterboxTTS
+
+    from voiceclone.synthesis import ChatterboxVoice
     device = metrics.device()
-    print("Loading XTTS-v2 and ECAPA on", device, flush=True)
-    xtts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
+    if device == "cpu":
+        # PyTorch uses every core by default. On processors that mix fast and slow cores (for example
+        # Intel Core Ultra) the fast ones then wait for the slow ones: on the development laptop 16 threads
+        # took 74.7 s for one sentence and 6 threads 19.7 s. VOICECLONE_TORCH_THREADS overrides the number.
+        import torch
+        torch.set_num_threads(int(os.environ.get("VOICECLONE_TORCH_THREADS", "6")))
+    print("Loading Chatterbox and ECAPA on", device, flush=True)
+    voice = ChatterboxVoice(ChatterboxTTS.from_pretrained(device=device))
     metrics.ecapa()
-    return xtts, device
+    return voice, device
 
 
 def clean_old_outputs(now=None):
@@ -67,16 +82,18 @@ def check_text(text, language):
         raise RequestError("Type the text you want spoken.")
     if len(text) > MAX_TEXT_CHARS:
         raise RequestError(f"Please keep the text under {MAX_TEXT_CHARS} characters.")
-    if language not in XTTS_LANGUAGES:
-        raise RequestError("Choose one of the listed languages.")
+    if language not in LANGUAGES:
+        raise RequestError("Chatterbox speaks English only: choose English.")
     return text
 
 
-def load_reference(path, denoise=False):
+def load_reference(path):
+    """Noise reduction is not offered: it lowered Chatterbox's similarity for every noise type
+    tested (white noise, babble, reverb; experiments/README.md section 4)."""
     if not path:
         raise RequestError("Upload or record a voice sample first.")
     try:
-        return ac.prepare_reference(ac.load_audio(path), denoise=denoise)
+        return ac.prepare_reference(ac.load_audio(path), denoise=False)
     except ac.AudioInputError as e:
         raise RequestError(str(e)) from e
 
@@ -112,17 +129,19 @@ def clone_voice(reference, text, language, progress=None):
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     job = uuid.uuid4().hex[:12]
     ref_file, out_file = WORK_DIR / f"{job}_ref.wav", WORK_DIR / f"{job}_clone.wav"
-    xtts, device = models()
+    voice, device = models()
     try:
         sf.write(ref_file, reference, ac.SR)
         start = time.time()
         est = estimate_seconds(text, device)
-        audio, out_sr = synthesize(
-            xtts, text, [str(ref_file)], XTTS_LANGUAGES[language], device=device,
-            progress=lambda f, d: progress(0.15 + 0.6 * f, f"{d} (about {est:.0f} s in total on {device})"))
+        with _VOICE_LOCK:
+            voice.set_voice(ref_file)
+            audio, out_sr = synthesize(
+                voice, text, device=device,
+                progress=lambda f, d: progress(0.15 + 0.6 * f, f"{d} (about {est:.0f} s in total on {device})"))
         seconds = time.time() - start
         progress(0.8, "Adding the AI watermark")
-        watermark.save_tagged(out_file, watermark.embed(audio, out_sr), out_sr)
+        watermark.save_tagged(out_file, watermark.embed(audio, out_sr), out_sr, model_name=MODEL_NAME)
     except GenerationTimeout as e:
         raise RequestError(str(e)) from e
     finally:

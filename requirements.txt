@@ -1,28 +1,28 @@
 # Tested with Python 3.11 on Windows (CPU)
 # Week 1 analysis
 librosa==0.11.0
-numpy==2.4.6
+numpy==1.26.4         # chatterbox-tts needs numpy < 2 on Python < 3.13
 soundfile==0.14.0
 matplotlib==3.11.2
 scipy==1.17.1
-pandas==3.1.2
+pandas==3.0.6
 # Week 3 studio and scoring
-torch==2.8.0          # 2.9+ needs torchcodec, which needs FFmpeg DLLs on Windows
-torchaudio==2.8.0
-coqui-tts==0.28.0     # XTTS-v2 (model licence: CPML, non-commercial)
-transformers>=4.57,<5 # XTTS generation breaks with transformers 5.x
-six
-gradio==6.17.3       # newest Gradio compatible with transformers<5 (huggingface-hub<1)
-noisereduce==3.0.3
-speechbrain==1.1.2
+torch==2.6.0          # pinned by chatterbox-tts 0.1.7
+torchaudio==2.6.0
+chatterbox-tts==0.1.7 # cloning model (Resemble AI, MIT licence: code and weights)
+transformers==5.2.0   # pinned by chatterbox-tts
+setuptools<81         # Chatterbox's Perth watermarker imports pkg_resources
+gradio==6.8.0         # pinned by chatterbox-tts
+noisereduce==3.0.3    # used only by experiments/make_noisy_refs.py; the studio no longer offers noise reduction
+speechbrain==1.1.1    # 1.1.2 needs torchaudio >= 2.7.1
 faster-whisper==1.2.1
 jiwer==4.0.0
-audioseal==0.2.1     # Week 4 watermark (MIT, weights included)
+audioseal==0.2.1      # Week 4 watermark (MIT, weights included)
 # HTTP API (voiceclone/api.py)
-fastapi>=0.168,<0.169
+fastapi==0.163.2      # newer releases need starlette >= 1.6; gradio 6.8 needs starlette < 1
 uvicorn==0.58.0
-python-multipart==0.0.36
-# OpenVoice V2 runs only in its own Python 3.10 environment: see week2/kaggle_openvoice
+python-multipart==0.0.37
+# XTTS-v2 (week2/kaggle_xtts) and OpenVoice V2 (week2/kaggle_openvoice) run only in their own Kaggle environments
 # Development
 pytest
 httpx==0.29.0        # FastAPI test client

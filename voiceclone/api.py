@@ -3,17 +3,24 @@
     uvicorn voiceclone.api:app --host 0.0.0.0 --port 8000      # docs at /docs
 
 Endpoints:
+    GET  /                 the web app (voiceclone/web.py; turn off with VOICECLONE_WEB_UI=0)
     GET  /health           liveness, and whether the models are loaded
     POST /v1/consent       issue a single-use consent phrase (expires after 10 minutes)
     POST /v1/clone         reference + spoken consent + text -> watermarked WAV
     POST /v1/detect        does an audio file carry this studio's watermark?
 
-Unlike the studio, the API always requires spoken consent.
+The /v1 API always requires spoken consent. The web app asks for a ticked consent box and makes
+spoken consent optional (compulsory with VOICECLONE_REQUIRE_SPOKEN_CONSENT=1). API keys apply to
+/v1 only; the web app's routes share the same rate limits.
 
 Settings (environment variables):
     VOICECLONE_API_KEYS    comma-separated keys; if set, every /v1 call needs header X-API-Key
     VOICECLONE_CLONE_LIMIT clone requests per client per hour (default 20)
     VOICECLONE_MAX_WAITING clone requests allowed to wait for the model (default 4)
+    VOICECLONE_CORS_ORIGINS comma-separated sites allowed to call the web routes from a browser
+                           (for a page hosted elsewhere, e.g. https://example.vercel.app)
+    VOICECLONE_TRUST_PROXY  1 behind a proxy (e.g. Hugging Face Spaces): rate limits use the first
+                           X-Forwarded-For address instead of the proxy's
 
 Limits of this design: rate limits, consent phrases and the queue live in this process's
 memory, so run one worker process. Several workers would need Redis (or similar) for these.
@@ -28,6 +35,7 @@ import uuid
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from voiceclone import service
@@ -66,7 +74,11 @@ class ApiError(Exception):
 
 def _client_key(request):
     key = request.headers.get("x-api-key")
-    raw = f"key:{key}" if key else f"ip:{request.client.host if request.client else 'unknown'}"
+    host = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded and os.environ.get("VOICECLONE_TRUST_PROXY") == "1":
+        host = forwarded.split(",")[0].strip()
+    raw = f"key:{key}" if key else f"ip:{host}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]      # logs never hold raw keys or IPs
 
 
@@ -94,13 +106,17 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
     clone_limit = clone_limit or int(os.environ.get("VOICECLONE_CLONE_LIMIT", "20"))
     max_waiting = max_waiting or int(os.environ.get("VOICECLONE_MAX_WAITING", "4"))
 
-    app = FastAPI(title="Voice Cloning Studio API", version="0.5.0",
-                  description="Zero-shot voice cloning (XTTS-v2, non-commercial CPML licence) with spoken consent and an AI watermark.")
+    app = FastAPI(title="Voice Cloning Studio API", version="0.6.0",
+                  description="Zero-shot voice cloning (Chatterbox, MIT licence; English) with spoken consent and an AI watermark.")
     app.state.challenges = ChallengeStore()
     app.state.clone_limiter = RateLimiter(clone_limit, 3600)
     app.state.light_limiter = RateLimiter(120, 60)
     app.state.model_lock = threading.Lock()
     app.state.waiting = threading.BoundedSemaphore(max_waiting + 1)
+    origins = [o.strip() for o in os.environ.get("VOICECLONE_CORS_ORIGINS", "").split(",") if o.strip()]
+    if origins:
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"],
+                           expose_headers=["Content-Length", "Content-Range", "Accept-Ranges"])
 
     @app.middleware("http")
     async def request_log(request: Request, call_next):
@@ -112,6 +128,11 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
                 if api_keys and request.headers.get("x-api-key") not in api_keys:
                     raise ApiError(401, "Missing or invalid API key (header X-API-Key).")
                 limiter = app.state.clone_limiter if request.url.path == "/v1/clone" else app.state.light_limiter
+                ok, retry = limiter.allow(_client_key(request))
+                if not ok:
+                    raise ApiError(429, "Too many requests. Please wait and try again.", {"Retry-After": str(retry)})
+            elif request.url.path.startswith("/web/api/") and request.method == "POST":
+                limiter = app.state.clone_limiter if request.url.path == "/web/api/clone" else app.state.light_limiter
                 ok, retry = limiter.allow(_client_key(request))
                 if not ok:
                     raise ApiError(429, "Too many requests. Please wait and try again.", {"Retry-After": str(retry)})
@@ -146,8 +167,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
     @app.post("/v1/clone", response_class=FileResponse,
               responses={200: {"content": {"audio/wav": {}}, "description": "Watermarked clone"}})
     async def clone(reference: UploadFile = File(...), consent_recording: UploadFile = File(...),  # noqa: B008
-                    challenge_id: str = Form(...), text: str = Form(...), language: str = Form("English"),
-                    denoise: bool = Form(False)):
+                    challenge_id: str = Form(...), text: str = Form(...), language: str = Form("English")):
         text = service.check_text(text, language)
         challenge = app.state.challenges.take(challenge_id)
         if challenge is None:
@@ -164,7 +184,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
 
                 def work():
                     with app.state.model_lock:            # one clone at a time per process
-                        ref = service.load_reference(ref_path, denoise=denoise)
+                        ref = service.load_reference(ref_path)
                         spoken = service.check_consent(consent_path, ref, *challenge)
                         return service.clone_voice(ref, text, language), spoken
                 result, spoken = await run_in_threadpool(work)
@@ -177,7 +197,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
         return FileResponse(result.path, media_type="audio/wav", filename="clone.wav", headers={
             "X-Voice-Match": result.band, "X-Similarity": f"{result.similarity:.3f}",
             "X-Consent-Similarity": f"{spoken.similarity:.3f}", "X-Generation-Seconds": f"{result.seconds:.1f}",
-            "X-License": service.CPML_URL})
+            "X-License": service.MODEL_LICENSE_URL})
 
     @app.post("/v1/detect")
     async def detect(file: UploadFile = File(...)):  # noqa: B008
@@ -188,6 +208,9 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
         finally:
             path.unlink(missing_ok=True)
 
+    if os.environ.get("VOICECLONE_WEB_UI", "1") != "0":
+        from voiceclone import web
+        web.register(app, ApiError, _save_upload)
     return app
 
 

@@ -1,0 +1,13 @@
+{
+  "id": "hardikgautam25/chatterbox-zero-shot-cmu-arctic",
+  "title": "Chatterbox zero-shot CMU ARCTIC",
+  "code_file": "chatterbox_zero_shot.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["hardikgautam25/cmu-arctic-voice-clone-eval"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

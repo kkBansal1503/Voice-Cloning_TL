@@ -12,8 +12,8 @@ sentences scored against 10 s references. Same speaker: lowest 0.470. Different 
 
 Limits, stated plainly:
   - 4 speakers is a small sample; the error rates on real users are unknown.
-  - A good clone made by another tool can pass check 4 (XTTS-v2 clones score 0.58 on average
-    against their own reference), and check 2 only catches this studio's watermark. The check
+  - A good clone can pass check 4 (Chatterbox clones score 0.755 on average against their own
+    reference, XTTS-v2 clones 0.578; data/reports/scores_v3/), and check 2 only catches this studio's watermark. The check
     raises the effort needed to misuse the studio; it does not make misuse impossible.
 """
 import re

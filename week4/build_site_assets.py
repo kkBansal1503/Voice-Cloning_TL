@@ -54,7 +54,7 @@ if __name__ == "__main__" and (len(sys.argv) < 2 or sys.argv[1] != "render"):
 # they cannot drift from them. Run:
 #   python week4/build_site_assets.py render <results_table.csv> <scores_dir> <site_dir>
 # ---------------------------------------------------------------------------------------------
-NAMES = {"xtts_v2": "XTTS-v2", "openvoice_v2": "OpenVoice V2", "melo_base": "MeloTTS base voice (no cloning)"}
+NAMES = {"xtts_v2": "XTTS-v2", "chatterbox": "Chatterbox", "openvoice_v2": "OpenVoice V2", "melo_base": "MeloTTS base voice (no cloning)"}
 
 
 def _replace(html, name, body):
@@ -69,7 +69,7 @@ def render(results_csv, scores_dir, site_dir):
     n_sent = real.id.nunique()
     x = t[(t.model == "xtts_v2")].set_index("ref_s")
     o = t[(t.model == "openvoice_v2")].set_index("ref_s")
-    rob = pd.read_csv(scores_dir / "watermark_robustness.csv")
+    rob = pd.read_csv(scores_dir / "watermark_robustness_chatterbox.csv")  # clones from the studio's model
     fa = pd.read_csv(scores_dir / "watermark_false_alarms.csv")
     n_clones = rob["clip"].nunique()
     unchanged = rob[rob["edit"] == "unchanged"]
@@ -85,7 +85,9 @@ def render(results_csv, scores_dir, site_dir):
     real_wer = compare.pooled_wer(real)
     rows = [f'<tr><td>Real recording, same speaker</td><td>—</td><td class="n">{same:.3f}</td><td class="n">100%</td><td class="n">{real_wer * 100:.1f}%</td></tr>',
             f'<tr><td>Real recording, different speaker</td><td>—</td><td class="n">{diff:.3f}</td><td class="n">0%</td><td class="n">—</td></tr>']
-    for _, r in t.sort_values(["model", "ref_s"], ascending=[False, False]).iterrows():
+    order = {m: k for k, m in enumerate(NAMES)}
+    t = t.assign(_order=t["model"].map(order)).sort_values(["_order", "ref_s"], ascending=[True, False])
+    for _, r in t.iterrows():
         ref = "—" if r.model == "melo_base" else f"{r.ref_s:.0f} s"
         best = ' class="best"' if (r.model == "xtts_v2" and r.ref_s == 10) else ""
         rows.append(f'<tr{best}><td>{NAMES[r.model]}</td><td>{ref}</td><td class="n">{r.sim_heldout:.3f} '
@@ -101,6 +103,11 @@ def render(results_csv, scores_dir, site_dir):
         m, lo, hi = paired(a, b)
         verdict = "a measurable gain" if lo > 0 else ("a measurable loss" if hi < 0 else "no measurable difference")
         return f"from {a} to {b} seconds of reference: {m:+.3f} (95% CI {lo:+.3f} to {hi:+.3f}), {verdict}"
+    c = t[t["model"] == "chatterbox"].set_index("ref_s")
+    chatterbox_text = "" if c.empty else (
+        f"Chatterbox (Resemble AI, MIT licence), tested after the first version of the studio, scores higher still: "
+        f"{c.loc[10, 'sim_heldout']:.3f} at 10 s ({c.loc[10, 'gap_closed']:.0f}% of the gap), higher than XTTS-v2 for all four speakers. "
+        "The studio now uses Chatterbox. ")
     results_intro = f'''<p>4 speakers × {n_sent} held-out sentences × 3 reference lengths per model. <b>Speaker similarity</b> is the cosine between ECAPA speaker embeddings of the clone and of the speaker's real recordings of <i>other</i> sentences, which the model never heard. <b>Gap closed</b> places it between a different speaker (0%) and the speaker's own recordings (100%). <b>Word error rate</b> compares a Whisper transcript with the text (pooled over all words).</p>
 <figure><img src="assets/model_comparison.png" alt="Held-out speaker similarity with 95% confidence intervals, and word error rate, by reference length"><figcaption>Left: similarity to held-out real recordings, with 95% bootstrap confidence intervals and the same-speaker and different-speaker levels. Right: word error rate.</figcaption></figure>
 <table>
@@ -109,7 +116,7 @@ def render(results_csv, scores_dir, site_dir):
     {chr(10).join("    " + r for r in rows).strip()}
   </tbody>
 </table>
-<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice than OpenVoice V2, and their confidence intervals do not overlap. OpenVoice V2 does move its base voice towards the speaker, but it only changes timbre: rhythm and timing stay those of its base voice. For XTTS-v2, paired over the same sentences: {step_text(3, 6)}; {step_text(6, 10)}. Word error rates are low for every system; some of the errors are names such as "Whittemore", which the transcriber itself gets wrong.</p>
+<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice than OpenVoice V2, and their confidence intervals do not overlap. OpenVoice V2 does move its base voice towards the speaker, but it only changes timbre: rhythm and timing stay those of its base voice. For XTTS-v2, paired over the same sentences: {step_text(3, 6)}; {step_text(6, 10)}. {chatterbox_text}Word error rates are low for every system; some of the errors are names such as "Whittemore", which the transcriber itself gets wrong.</p>
 '''
     limits = (f'<p class="note">Limits: {n_sent} sentences per speaker, 4 speakers, all US English studio speech, one sampling seed per clip. '
               'XTTS-v2 output varies from run to run, so single clips can score well above or below these averages. '
@@ -124,7 +131,7 @@ def render(results_csv, scores_dir, site_dir):
         wm_rows.append(f'<tr><td>{name.replace("_", " ")}</td><td class="n">{int((g.p_marked > 0.5).sum())} / {len(g)}</td>'
                        f'<td class="n">{int(((g.p_marked > 0.5) & g.id_ok).sum())} / {len(g)}</td><td class="n">{int((g.p_plain > 0.5).sum())} / {len(g)}</td></tr>')
     wm = f'''<table>
-  <thead><tr><th>Edit ({n_clones} XTTS-v2 clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
+  <thead><tr><th>Edit ({n_clones} Chatterbox clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
   <tbody>
     {chr(10).join("    " + r for r in wm_rows).strip()}
   </tbody>

@@ -14,7 +14,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-MODELS = {"xtts_v2": "XTTS-v2", "openvoice_v2": "OpenVoice V2", "melo_base": "MeloTTS base voice (no cloning)"}
+MODELS = {"xtts_v2": "XTTS-v2", "chatterbox": "Chatterbox", "openvoice_v2": "OpenVoice V2",
+          "melo_base": "MeloTTS base voice (no cloning)"}
 
 
 def pooled_wer(df):
@@ -69,7 +70,9 @@ def main(scores_dir, out_dir):
              "| :--- | :--- | :--- | ---: | ---: |",
              f"| Real recording, same speaker | — | {same:.3f} | 100% | {pooled_wer(real) * 100:.1f}% |",
              f"| Real recording, different speaker | — | {diff:.3f} | 0% | — |"]
-    for _, r in table.sort_values(["model", "ref_s"], ascending=[False, False]).iterrows():
+    order = {m: k for k, m in enumerate(MODELS)}
+    table = table.assign(_order=table["model"].map(order)).sort_values(["_order", "ref_s"], ascending=[True, False])
+    for _, r in table.drop(columns="_order").iterrows():
         ref = "—" if r.model == "melo_base" else f"{r.ref_s:.0f} s"
         lines.append(f"| {MODELS[r.model]} | {ref} | {r.sim_heldout:.3f} ({r.ci_low:.3f}–{r.ci_high:.3f}) | "
                      f"{r.gap_closed:.0f}% | {r.wer * 100:.1f}% |")

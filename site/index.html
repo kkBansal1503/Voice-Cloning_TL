@@ -104,13 +104,16 @@
     <tr class="best"><td>XTTS-v2</td><td>10 s</td><td class="n">0.443 <small>(0.427–0.457)</small></td><td class="n">59%</td><td class="n">2.8%</td></tr>
     <tr><td>XTTS-v2</td><td>6 s</td><td class="n">0.442 <small>(0.429–0.455)</small></td><td class="n">59%</td><td class="n">2.3%</td></tr>
     <tr><td>XTTS-v2</td><td>3 s</td><td class="n">0.408 <small>(0.391–0.424)</small></td><td class="n">54%</td><td class="n">2.4%</td></tr>
+    <tr><td>Chatterbox</td><td>10 s</td><td class="n">0.552 <small>(0.540–0.566)</small></td><td class="n">78%</td><td class="n">2.5%</td></tr>
+    <tr><td>Chatterbox</td><td>6 s</td><td class="n">0.547 <small>(0.534–0.560)</small></td><td class="n">77%</td><td class="n">1.8%</td></tr>
+    <tr><td>Chatterbox</td><td>3 s</td><td class="n">0.521 <small>(0.508–0.534)</small></td><td class="n">73%</td><td class="n">2.4%</td></tr>
     <tr><td>OpenVoice V2</td><td>10 s</td><td class="n">0.225 <small>(0.209–0.241)</small></td><td class="n">23%</td><td class="n">4.5%</td></tr>
     <tr><td>OpenVoice V2</td><td>6 s</td><td class="n">0.220 <small>(0.204–0.236)</small></td><td class="n">22%</td><td class="n">4.8%</td></tr>
     <tr><td>OpenVoice V2</td><td>3 s</td><td class="n">0.221 <small>(0.204–0.236)</small></td><td class="n">22%</td><td class="n">4.5%</td></tr>
     <tr><td>MeloTTS base voice (no cloning)</td><td>—</td><td class="n">0.067 <small>(0.056–0.077)</small></td><td class="n">-4%</td><td class="n">3.2%</td></tr>
   </tbody>
 </table>
-<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice than OpenVoice V2, and their confidence intervals do not overlap. OpenVoice V2 does move its base voice towards the speaker, but it only changes timbre: rhythm and timing stay those of its base voice. For XTTS-v2, paired over the same sentences: from 3 to 6 seconds of reference: +0.034 (95% CI +0.023 to +0.045), a measurable gain; from 6 to 10 seconds of reference: +0.000 (95% CI -0.009 to +0.011), no measurable difference. Word error rates are low for every system; some of the errors are names such as "Whittemore", which the transcriber itself gets wrong.</p>
+<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice than OpenVoice V2, and their confidence intervals do not overlap. OpenVoice V2 does move its base voice towards the speaker, but it only changes timbre: rhythm and timing stay those of its base voice. For XTTS-v2, paired over the same sentences: from 3 to 6 seconds of reference: +0.034 (95% CI +0.023 to +0.045), a measurable gain; from 6 to 10 seconds of reference: +0.000 (95% CI -0.009 to +0.011), no measurable difference. Chatterbox (Resemble AI, MIT licence), tested after the first version of the studio, scores higher still: 0.552 at 10 s (78% of the gap), higher than XTTS-v2 for all four speakers. The studio now uses Chatterbox. Word error rates are low for every system; some of the errors are names such as "Whittemore", which the transcriber itself gets wrong.</p>
 <!--/GEN:results_intro-->
 <!--GEN:limits--><p class="note">Limits: 30 sentences per speaker, 4 speakers, all US English studio speech, one sampling seed per clip. XTTS-v2 output varies from run to run, so single clips can score well above or below these averages. OpenVoice V2 is shown with the best of 8 settings tried (embedding method × tau).</p><!--/GEN:limits-->
 
@@ -126,19 +129,19 @@
 
 <h2>Watermark</h2>
 <!--GEN:watermark--><table>
-  <thead><tr><th>Edit (120 XTTS-v2 clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
+  <thead><tr><th>Edit (120 Chatterbox clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
   <tbody>
     <tr><td>unchanged</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
     <tr><td>resample 16k</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
     <tr><td>mp3</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
     <tr><td>opus</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
-    <tr><td>noise 30dB</td><td class="n">119 / 120</td><td class="n">106 / 120</td><td class="n">0 / 120</td></tr>
-    <tr><td>noise 20dB</td><td class="n">30 / 120</td><td class="n">10 / 120</td><td class="n">0 / 120</td></tr>
-    <tr><td>crop 1.5s</td><td class="n">47 / 120</td><td class="n">7 / 120</td><td class="n">0 / 120</td></tr>
-    <tr><td>speed 1.1x</td><td class="n">6 / 120</td><td class="n">3 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>noise 30dB</td><td class="n">120 / 120</td><td class="n">114 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>noise 20dB</td><td class="n">23 / 120</td><td class="n">8 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>crop 1.5s</td><td class="n">54 / 120</td><td class="n">9 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>speed 1.1x</td><td class="n">0 / 120</td><td class="n">0 / 120</td><td class="n">0 / 120</td></tr>
   </tbody>
 </table>
-<p>The watermark sits about 32 dB below the speech. On all 4528 real CMU ARCTIC recordings, the detector flagged 0 as watermarked.
+<p>The watermark sits about 29 dB below the speech. On all 4528 real CMU ARCTIC recordings, the detector flagged 0 as watermarked.
 It survives resampling, MP3, Opus, light noise (30 dB), but not heavier noise (20 dB), cutting to 1.5 s, a 10% speed change. So it is a useful signal that audio came from this studio, not proof: a determined person can remove it.</p><!--/GEN:watermark-->
 
 <h2>Responsible use</h2>

@@ -9,12 +9,8 @@ ANALYSIS_SR = 16000                       # analysis, ECAPA and AudioSeal all wo
 SAME_SPEAKER_SIM = 0.684
 DIFFERENT_SPEAKER_SIM = 0.089
 
-# XTTS-v2 languages (coqui-tts 0.28); evaluation in this project is English only.
-XTTS_LANGUAGES = {
-    "English": "en", "Spanish": "es", "French": "fr", "German": "de", "Italian": "it", "Portuguese": "pt",
-    "Polish": "pl", "Turkish": "tr", "Russian": "ru", "Dutch": "nl", "Czech": "cs", "Arabic": "ar",
-    "Chinese": "zh-cn", "Japanese": "ja", "Hungarian": "hu", "Korean": "ko", "Hindi": "hi",
-}
+# Chatterbox (English model, the one benchmarked here) speaks English only.
+LANGUAGES = {"English": "en"}
 
 # The studio compares a clone with the reference it was made from, so it uses the matching
 # scale: a real recording vs its own speaker's 10 s reference, and real recordings of two

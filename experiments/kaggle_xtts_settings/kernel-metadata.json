@@ -1,0 +1,13 @@
+{
+  "id": "hardikgautam25/xtts-v2-settings-and-noisy-refs",
+  "title": "XTTS-v2 settings and noisy refs",
+  "code_file": "xtts_settings_noise.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["hardikgautam25/cmu-arctic-xtts-settings-noise"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

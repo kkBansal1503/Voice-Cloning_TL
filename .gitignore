@@ -19,3 +19,4 @@ __pycache__/
 pretrained_models/
 .ruff_cache/
 *.egg-info/
+deploy_out/

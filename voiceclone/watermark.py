@@ -75,7 +75,7 @@ def detect(y, sr):
     return float(prob), value == PROJECT_ID
 
 
-def save_tagged(path, y, sr, model_name="XTTS-v2"):
+def save_tagged(path, y, sr, model_name="Chatterbox"):
     """Write a WAV (or, for a .mp3 path, an MP3) with metadata tags that say it is AI-generated.
     The watermark survives MP3 encoding (see week4/evaluate_watermark.py)."""
     if str(path).lower().endswith(".mp3"):

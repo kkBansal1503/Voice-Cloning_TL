@@ -34,6 +34,9 @@ jobs:
           docker run -d --name vc -p 8000:8000 voiceclone
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health && break; sleep 2; done
           curl -fs http://127.0.0.1:8000/health | grep '"status":"ok"'
+          curl -fs http://127.0.0.1:8000/ | grep 'Resonance'
+          curl -fs http://127.0.0.1:8000/static/js/main.js > /dev/null
+          curl -fs http://127.0.0.1:8000/web/api/config | grep '"samples"'
           curl -fs -X POST http://127.0.0.1:8000/v1/consent | grep challenge_id
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/v1/clone)" = "422"
           docker logs vc | tail -5

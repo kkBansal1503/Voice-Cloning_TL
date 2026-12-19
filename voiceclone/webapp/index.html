@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance · Voice cloning studio</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<meta name="description" content="Clone a voice from a few seconds of speech, with consent checks and an inaudible AI watermark.">
+<meta name="theme-color" content="#05060a">
+<!-- Address of the model server when the page is hosted elsewhere (empty: this server). -->
+<meta name="voiceclone-api" content="">
+<link rel="preload" href="/static/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/app.css">
+<script>document.documentElement.classList.add("js");</script>
+<script type="importmap">
+{ "imports": { "three": "/static/vendor/three/three.module.js", "three/addons/": "/static/vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="spot" id="spot" aria-hidden="true"></div>
+
+<div id="loader" role="status" aria-label="Loading">
+  <div class="loader-logo"><svg class="eq-mark" viewBox="0 0 44 42" aria-hidden="true"><rect x="0" y="9" width="5" height="24" rx="2.5"/><rect x="9" y="4" width="5" height="34" rx="2.5"/><rect x="18" y="0" width="5" height="42" rx="2.5"/><rect x="27" y="4" width="5" height="34" rx="2.5"/><rect x="36" y="9" width="5" height="24" rx="2.5"/></svg><span class="logo-name">Resonance</span></div>
+  <b id="loadPct">0</b>
+  <p>Warming up the stage</p>
+</div>
+
+<header class="nav" id="nav">
+  <div class="nav-shell">
+    <a class="brand" href="#hero" aria-label="Resonance, voice clone studio, back to top">
+      <svg class="eq-mark" viewBox="0 0 44 42" aria-hidden="true"><rect x="0" y="9" width="5" height="24" rx="2.5"/><rect x="9" y="4" width="5" height="34" rx="2.5"/><rect x="18" y="0" width="5" height="42" rx="2.5"/><rect x="27" y="4" width="5" height="34" rx="2.5"/><rect x="36" y="9" width="5" height="24" rx="2.5"/></svg>
+      <span class="brand-text"><span class="logo-name">Resonance</span><span class="logo-tag">Voice · Clone · Studio</span></span>
+    </a>
+    <nav id="navLinks" aria-label="Sections">
+      <i class="nav-pill" aria-hidden="true"></i>
+      <a href="#studio">Studio</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#detect">Detector</a>
+      <a href="#safeguards">Safeguards</a>
+    </nav>
+    <a class="nav-cta" href="#studio"><span>Clone a voice</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open the menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+  </div>
+</header>
+<div class="menu" id="menu" inert>
+  <a href="#studio" style="--i:0"><span>01</span>Studio</a>
+  <a href="#evidence" style="--i:1"><span>02</span>Evidence</a>
+  <a href="#detect" style="--i:2"><span>03</span>Detector</a>
+  <a href="#safeguards" style="--i:3"><span>04</span>Safeguards</a>
+</div>
+<nav class="rail" id="rail" aria-label="Where you are on the page"></nav>
+
+<main>
+<!-- ================================ HERO ================================ -->
+<section id="hero" class="hero" data-orb="1.75,0.05,1.0,1,0" data-name="Top">
+  <div class="hero-copy">
+    <p class="eyebrow reveal"><i class="live" aria-hidden="true"></i>Zero-shot voice cloning · runs on your own machine</p>
+    <h1 class="display" id="headline">
+      <span class="line"><span class="word">Ten</span> <span class="word">seconds</span> <span class="word">of</span> <span class="word">a</span> <span class="word ice">voice.</span></span>
+      <span class="line"><span class="word">Any</span> <span class="word">sentence</span> <span class="word">you</span> <span class="word ember">type.</span></span>
+    </h1>
+    <p class="lede reveal">Give the studio a short recording and it speaks new words in that voice. Every clone needs the speaker's consent and carries an inaudible watermark that says it was made by AI.</p>
+    <div class="cta reveal">
+      <a class="btn btn-primary" href="#studio"><span>Open the studio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost" href="#evidence">See how close it gets</a>
+    </div>
+    <div class="hero-foot reveal">
+      <button type="button" class="btn btn-listen" id="heroPlay" hidden><i aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></i><span id="heroPlayText">Hear a voice, then its clone</span></button>
+    <ul class="legend" aria-label="Colour key">
+      <li><i class="dot ice"></i>Reference voice</li>
+      <li><i class="dot ember"></i>Cloned voice</li>
+    </ul>
+    </div>
+  </div>
+  <dl class="hero-stats reveal">
+    <div><dt><span data-count="78">78</span><small>%</small></dt><dd>of the way from a stranger's voice to the speaker's own</dd></div>
+    <div><dt><span data-count="2.5" data-dec="1">2.5</span><small>%</small></dt><dd>word errors, close to real speech at 1.3%</dd></div>
+    <div><dt>0 <small>/</small> <span data-count="4528">4,528</span></dt><dd>real recordings wrongly flagged as AI</dd></div>
+    <div><dt>MIT</dt><dd>licensed model: Chatterbox by Resemble AI</dd></div>
+  </dl>
+  <a class="scroll-cue" href="#studio" aria-label="Scroll to the studio"><span>Scroll</span><i></i></a>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Consent first</span><span>Watermarked</span><span>Measured on unheard sentences</span><span>MIT-licensed model</span><span>Runs on your machine</span><span>Nothing kept</span>
+    <span>Consent first</span><span>Watermarked</span><span>Measured on unheard sentences</span><span>MIT-licensed model</span><span>Runs on your machine</span><span>Nothing kept</span>
+  </div>
+</div>
+
+<!-- ================================ STUDIO ================================ -->
+<section id="studio" class="studio" data-orb="1.9,0,0.9,1,0.08" data-name="Studio">
+  <div class="section-head reveal">
+    <p class="eyebrow"><b>01</b>The studio</p>
+    <h2>Clone a voice in three steps</h2>
+  </div>
+
+  <div class="workbench">
+    <!-- ---------- the console: steps 1 to 3 ---------- -->
+    <div class="console glass" id="console">
+      <ol class="steps" id="steps">
+        <li><button type="button" data-step="0" class="is-active"><b>1</b><span>Voice</span></button></li>
+        <li><button type="button" data-step="1"><b>2</b><span>Words</span></button></li>
+        <li><button type="button" data-step="2"><b>3</b><span>Consent</span></button></li>
+      </ol>
+
+      <div class="panes">
+        <!-- step 1 -->
+        <div class="pane is-active" data-pane="0">
+          <h3>Whose voice?</h3>
+          <p class="hint">3 to 15 seconds of one person speaking clearly. Quiet room, no music.</p>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" class="is-active" data-tab="examples">Example voices</button>
+            <button type="button" role="tab" data-tab="record">Record</button>
+            <button type="button" role="tab" data-tab="upload">Upload</button>
+          </div>
+          <div class="tabpanes">
+            <div class="tabpane is-active" data-tabpane="examples">
+              <div class="voices" id="voices"></div>
+              <p class="fine">Research recordings from CMU ARCTIC, Carnegie Mellon University.</p>
+            </div>
+            <div class="tabpane" data-tabpane="record">
+              <button type="button" class="mic" id="recBtn" aria-label="Start recording">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              </button>
+              <p class="mic-label" id="recLabel">Press to record. Stops by itself at 15 seconds.</p>
+            </div>
+            <div class="tabpane" data-tabpane="upload">
+              <label class="drop" id="refDrop" for="refFile">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+                <b>Drop an audio file here</b><span>or click to choose. WAV, MP3, FLAC or OGG, up to 20 MB.</span>
+              </label>
+              <input type="file" id="refFile" accept=".wav,.mp3,.flac,.ogg,audio/*" hidden>
+            </div>
+          </div>
+          <div class="chosen" id="chosen" hidden>
+            <button type="button" class="play" id="refPlay" aria-label="Play the voice sample"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+            <div class="chosen-body">
+              <p><b id="chosenName">Voice sample</b><span id="chosenMeta"></span></p>
+              <canvas id="refWave" height="44"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- step 2 -->
+        <div class="pane" data-pane="1">
+          <h3>What should it say?</h3>
+          <p class="hint">English only. Short sentences sound best.</p>
+          <div class="field">
+            <textarea id="text" rows="5" maxlength="400" placeholder="Type the words to speak in this voice"></textarea>
+            <span class="counter"><b id="count">0</b> / <span id="maxChars">400</span></span>
+          </div>
+          <div class="chips" id="chips">
+            <button type="button">The quick brown fox jumps over the lazy dog, and the studio hears every word.</button>
+            <button type="button">I never said these words. A model learned my voice from ten seconds of speech.</button>
+            <button type="button">Good morning. Here is today's forecast: clear skies, light wind, and a high of twenty one.</button>
+          </div>
+        </div>
+
+        <!-- step 3 -->
+        <div class="pane" data-pane="2">
+          <h3>Do you have permission?</h3>
+          <p class="hint">A voice belongs to its speaker. Clone only voices you are allowed to use.</p>
+          <label class="check" for="consent">
+            <input type="checkbox" id="consent">
+            <span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+            <span>I have this speaker's permission to clone their voice.</span>
+          </label>
+          <details class="spoken" id="spoken">
+            <summary><span>Add spoken consent</span><em id="spokenTag">optional</em></summary>
+            <p class="fine">The speaker reads a random phrase aloud. The studio checks the words and that the voice matches the sample.</p>
+            <div class="phrase" id="phraseBox" hidden><p id="phrase"></p></div>
+            <div class="row">
+              <button type="button" class="btn btn-ghost btn-small" id="phraseBtn">Get a phrase</button>
+              <button type="button" class="btn btn-ghost btn-small" id="phraseRec" hidden>Record the speaker</button>
+              <span class="fine" id="phraseState"></span>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <p class="error" id="error" role="alert" hidden></p>
+      <div class="console-foot">
+        <button type="button" class="btn btn-ghost" id="back" hidden>Back</button>
+        <button type="button" class="btn btn-primary" id="next"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+
+    <!-- ---------- the stage: the orb shows through here ---------- -->
+    <div class="stage-hud" id="hud">
+      <p class="hud-tag" id="hudTag"><i class="dot ice"></i><span>Waiting for a voice</span></p>
+      <div class="hud-progress" id="hudProgress" hidden>
+        <p class="pct"><b id="pct">0</b><span>%</span></p>
+        <p class="msg" id="pctMsg">Starting</p>
+        <div class="bar"><i id="pctBar"></i></div>
+        <p class="fine" id="elapsed">0 s</p>
+      </div>
+      <canvas class="hud-wave" id="liveWave" height="72" aria-hidden="true"></canvas>
+    </div>
+  </div>
+
+  <!-- ---------- the result ---------- -->
+  <div class="result" id="result" hidden>
+    <div class="verdict glass">
+      <p class="eyebrow">Voice match</p>
+      <div class="gauge">
+        <svg viewBox="0 0 240 150" aria-hidden="true">
+          <path class="g-track" d="M20 130 A100 100 0 0 1 220 130"/>
+          <path class="g-fill" id="gFill" d="M20 130 A100 100 0 0 1 220 130"/>
+          <g id="gTicks"></g>
+        </svg>
+        <p class="g-num"><b id="gNum">0.00</b><span id="gBand">match</span></p>
+      </div>
+      <p class="fine" id="gScale"></p>
+      <p class="ab-hint">Listen and compare</p>
+      <div class="ab">
+        <button type="button" class="ab-btn ice-btn" id="playRef" aria-label="Play the reference voice"><span class="ab-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></span><span>Reference</span><em id="durRef"></em></button>
+        <button type="button" class="ab-btn ember-btn" id="playClone" aria-label="Play the clone"><span class="ab-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></span><span>Clone</span><em id="durClone"></em></button>
+      </div>
+      <canvas id="cloneWave" height="56"></canvas>
+      <ul class="facts" id="facts"></ul>
+      <div class="row">
+        <a class="btn btn-primary" id="download" download="voice-clone.wav"><span>Download the clone</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg></a>
+        <button type="button" class="btn btn-ghost" id="again">Clone another</button>
+      </div>
+    </div>
+    <div class="spectro glass">
+      <div class="spectro-head">
+        <div>
+          <p class="eyebrow">Mel-spectrograms</p>
+          <h3>The two voices, as landscapes of sound</h3>
+        </div>
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" class="is-active" data-view="3d">3D</button>
+          <button type="button" data-view="flat">Flat</button>
+        </div>
+      </div>
+      <div class="spectro-body">
+        <canvas id="spectro3d" aria-label="3D Mel-spectrograms of the reference and the clone"></canvas>
+        <div class="flat" id="flat" hidden>
+          <figure><figcaption><i class="dot ice"></i>Reference <span id="flatRefMeta"></span></figcaption><canvas id="heatRef" height="150"></canvas></figure>
+          <figure><figcaption><i class="dot ember"></i>Clone <span id="flatCloneMeta"></span></figcaption><canvas id="heatClone" height="150"></canvas></figure>
+        </div>
+        <p class="spectro-note" id="spectroNote">Drag to turn. Time runs left to right, pitch rises front to back, height is loudness. The white line is the pitch of the voice.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================ EVIDENCE ================================ -->
+<section id="evidence" class="evidence" data-orb="-2.7,-0.5,0.95,0.5,0.7" data-name="Evidence">
+  <div class="section-head reveal">
+    <p class="eyebrow"><b>02</b>Evidence</p>
+    <h2>Measured, not claimed</h2>
+    <p class="lede">Each model heard ten seconds of a speaker, then spoke 30 sentences it had never heard them say. A speaker-recognition model scored every clone against the speaker's real recordings of other sentences.</p>
+  </div>
+  <div class="scale glass reveal" id="scale">
+    <div class="scale-row is-end"><span>Two different people</span><div class="track"><i style="--v:0.089"></i></div><b>0.09</b></div>
+    <div class="scale-row"><span>OpenVoice V2</span><div class="track"><i style="--v:0.225"></i></div><b>0.23</b></div>
+    <div class="scale-row"><span>XTTS-v2</span><div class="track"><i style="--v:0.443"></i></div><b>0.44</b></div>
+    <div class="scale-row is-best"><span>Chatterbox <em>used here</em></span><div class="track"><i style="--v:0.552"></i></div><b>0.55</b></div>
+    <div class="scale-row is-end"><span>The same person, another sentence</span><div class="track"><i style="--v:0.684"></i></div><b>0.68</b></div>
+    <p class="fine">Speaker similarity (ECAPA cosine), 4 CMU ARCTIC speakers × 30 held-out sentences, 10-second references. Chatterbox beat XTTS-v2 for every speaker: +0.110, 95% interval +0.095 to +0.124.</p>
+  </div>
+
+  <div class="listen reveal">
+    <div class="listen-copy">
+      <h3>Hear it yourself</h3>
+      <p>The same sentence, once recorded by the speaker and once spoken by the clone.</p>
+    </div>
+    <div class="pairs" id="pairs"></div>
+  </div>
+
+  <div class="cards">
+    <article class="card glass tilt reveal">
+      <p class="card-top"><b>01</b><span>Accents</span></p>
+      <p class="big">+<span data-count="0.124" data-dec="3">0.124</span></p>
+      <h3>Accents hold up</h3>
+      <p>On Indian, Scottish and Canadian English speakers, Chatterbox stays ahead of XTTS-v2 by this much. One speaker per accent, so treat it as a spot check.</p>
+      <ul class="tags"><li>Indian</li><li>Scottish</li><li>Canadian</li></ul>
+      <i class="glow" aria-hidden="true"></i>
+    </article>
+    <article class="card glass tilt reveal">
+      <p class="card-top"><b>02</b><span>Noise</span></p>
+      <p class="big">−0.08 <small>to</small> −0.23</p>
+      <h3>Noise costs similarity</h3>
+      <p>Hiss, background chatter and room echo in the voice sample all lower the match. Record somewhere quiet; cleaning the audio afterwards made clones worse.</p>
+      <ul class="tags"><li>Hiss</li><li>Chatter</li><li>Echo</li></ul>
+      <i class="glow" aria-hidden="true"></i>
+    </article>
+    <article class="card glass tilt reveal">
+      <p class="card-top"><b>03</b><span>Limits</span></p>
+      <p class="big">1 <small>metric</small></p>
+      <h3>Know the limits</h3>
+      <p>These scores come from one automatic measure of speaker similarity on studio-quality English speech, and single clips vary from run to run.</p>
+      <ul class="tags"><li>Studio speech</li><li>English only</li></ul>
+      <i class="glow" aria-hidden="true"></i>
+    </article>
+  </div>
+</section>
+
+<!-- ================================ DETECTOR ================================ -->
+<section id="detect" class="detect" data-orb="2.0,0,0.85,0.8,0.15" data-name="Detector">
+  <div class="detect-grid">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>03</b>Detector</p>
+      <h2>Was this made here?</h2>
+      <p class="lede">Every clone carries an inaudible AudioSeal watermark with this studio's ID. Drop in any audio file to check for it.</p>
+      <ul class="ticks">
+        <li class="yes">Survives MP3, Opus, resampling and light noise</li>
+        <li class="no">Lost after heavy noise, very short crops or a speed change</li>
+        <li class="yes">0 of 4,528 real recordings flagged by mistake</li>
+      </ul>
+    </div>
+    <div class="detector glass reveal">
+      <label class="drop" id="detDrop" for="detFile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>
+        <b>Drop audio to check</b><span>The first 60 seconds are analysed.</span>
+      </label>
+      <input type="file" id="detFile" accept=".wav,.mp3,.flac,.ogg,audio/*" hidden>
+      <div class="det-result" id="detResult" hidden>
+        <p class="det-verdict" id="detVerdict"></p>
+        <p class="det-detail" id="detDetail"></p>
+        <div class="bar"><i id="detBar"></i></div>
+        <p class="fine" id="detMeta"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================ SAFEGUARDS ================================ -->
+<section id="safeguards" class="safeguards" data-orb="0,-0.2,1.5,0.35,0.45" data-name="Safeguards">
+  <div class="section-head reveal">
+    <p class="eyebrow"><b>04</b>Safeguards</p>
+    <h2>Built to be hard to misuse</h2>
+  </div>
+  <div class="pillars">
+    <article class="pillar glass tilt reveal">
+      <span class="no">01</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.400-7-4.600-7-9V6z"/><path d="M9 12l2.200 2.200L15 10.500"/></svg></span>
+      <h3>Consent first</h3>
+      <p>Nothing is cloned until you confirm permission. With spoken consent, the speaker reads a random phrase and the studio checks both the words and the voice.</p>
+    </article>
+    <article class="pillar glass tilt reveal">
+      <span class="no">02</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-13 3 11 2-3h3"/></svg></span>
+      <h3>Always labelled</h3>
+      <p>Each clone is watermarked twice, by this studio and by the model, and tagged as AI-generated in the file itself.</p>
+    </article>
+    <article class="pillar glass tilt reveal">
+      <span class="no">03</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><path d="M3.500 9a9 9 0 1 1-.400 4"/><path d="M3 4v5h5"/></svg></span>
+      <h3>Nothing kept</h3>
+      <p>Your recordings are deleted as soon as a clone is made, and clones are deleted after an hour. Everything runs on this machine.</p>
+    </article>
+    <article class="pillar glass tilt reveal">
+      <span class="no">04</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.500v.100"/></svg></span>
+      <h3>Honest about gaps</h3>
+      <p>A determined person can strip a watermark, and a good clone from another tool can pass the voice check. These measures stop casual misuse, not every attack.</p>
+    </article>
+  </div>
+  <footer class="foot">
+    <p class="wordmark" aria-hidden="true">Resonance</p>
+    <div class="foot-row">
+      <p>Tinkering Lab Winter Projects 2026 · Hardik Gautam</p>
+      <p>Cloning: <a id="licenseLink" href="https://github.com/resemble-ai/chatterbox/blob/master/LICENSE" target="_blank" rel="noopener">Chatterbox</a> (Resemble AI, MIT) · Watermark: AudioSeal (Meta, MIT) · Similarity: SpeechBrain ECAPA · Voices: CMU ARCTIC · 3D: Three.js (MIT)</p>
+    </div>
+  </footer>
+</section>
+</main>
+
+<div class="themes" id="themes" role="group" aria-label="Colour theme"><span id="themeName">Theme</span></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<audio id="player" preload="auto"></audio>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

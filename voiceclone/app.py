@@ -6,12 +6,13 @@ then open http://127.0.0.1:7860.
 
 Pipeline (voiceclone/service.py, shared with the HTTP API in voiceclone/api.py):
   1. Reference audio: at most 60 s is decoded; it must contain at least 3 s of speech; it is
-     resampled to 16 kHz mono, optionally denoised, trimmed, cut to 15 s and set to -20 dBFS.
+     resampled to 16 kHz mono, trimmed, cut to 15 s and set to -20 dBFS. (No noise reduction:
+     it made Chatterbox clones worse for every noise type tested.)
   2. Optional spoken consent: the speaker reads a random phrase; the recording must match the
      phrase and the voice (voiceclone/consent.py). Set VOICECLONE_REQUIRE_SPOKEN_CONSENT=1 to
      make it compulsory.
-  3. XTTS-v2 speaks the text in that voice, sentence by sentence, within a time budget
-     (Coqui, CPML licence: non-commercial only).
+  3. Chatterbox (Resemble AI, MIT licence) speaks the text in that voice, sentence by sentence,
+     within a time budget. English only. Chatterbox also adds its own Perth watermark.
   4. The clone gets an inaudible AudioSeal watermark and metadata saying it is AI-generated.
   5. The clone is compared with the reference: Mel-spectrograms with pitch, a pitch
      histogram, and ECAPA speaker similarity shown as a low / medium / high match.
@@ -24,10 +25,10 @@ import gradio as gr
 import numpy as np
 
 from voiceclone import service
-from voiceclone.config import REF_SCALE_DIFFERENT, REF_SCALE_SAME, XTTS_LANGUAGES
-from voiceclone.service import CPML_URL, MAX_TEXT_CHARS, OUTPUT_TTL_S, ROOT, RequestError, clean_old_outputs, models
+from voiceclone.config import REF_SCALE_DIFFERENT, REF_SCALE_SAME
+from voiceclone.service import MAX_TEXT_CHARS, MODEL_LICENSE_URL, MODEL_NAME, OUTPUT_TTL_S, ROOT, RequestError, clean_old_outputs, models
 
-__all__ = ["CPML_URL", "MAX_TEXT_CHARS", "OUTPUT_TTL_S", "clean_old_outputs", "clone", "create_app", "models"]
+__all__ = ["MAX_TEXT_CHARS", "MODEL_LICENSE_URL", "OUTPUT_TTL_S", "clean_old_outputs", "clone", "create_app", "models"]
 
 MAX_UPLOAD = "20mb"
 REQUIRE_SPOKEN_CONSENT = os.environ.get("VOICECLONE_REQUIRE_SPOKEN_CONSENT") == "1"
@@ -75,7 +76,7 @@ def new_consent_phrase():
     return f"**Read this aloud:** {phrase}", (phrase, words)
 
 
-def clone(ref_path, text, denoise, consent, language="English", consent_audio=None, challenge=None,
+def clone(ref_path, text, consent, consent_audio=None, challenge=None, language="English",
           progress=gr.Progress()):  # noqa: B008  (Gradio injects progress this way)
     try:
         if not consent:
@@ -88,7 +89,7 @@ def clone(ref_path, text, denoise, consent, language="English", consent_audio=No
         if consent_audio and not challenge:
             raise RequestError("Get a consent phrase first, then record the speaker reading it.")
         progress(0.05, desc="Checking the voice sample")
-        ref = service.load_reference(ref_path, denoise=denoise)
+        ref = service.load_reference(ref_path)
         spoken = None
         if consent_audio:
             progress(0.1, desc="Checking the spoken consent")
@@ -107,8 +108,8 @@ def clone(ref_path, text, denoise, consent, language="English", consent_audio=No
         + consent_line +
         f"Reference used: {len(result.reference) / 16000:.1f} s · generated {len(result.clone) / 16000:.1f} s of speech "
         f"in {result.seconds:.1f} s on {result.device}.\n\n"
-        "**AI watermark:** embedded (AudioSeal), and the file is tagged as AI-generated in its metadata. "
-        f"This output is covered by the [Coqui Public Model License]({CPML_URL}): non-commercial use only."
+        "**AI watermark:** embedded (AudioSeal, plus Chatterbox's own Perth watermark), and the file is tagged "
+        f"as AI-generated in its metadata. Model: {MODEL_NAME} ([MIT licence]({MODEL_LICENSE_URL}))."
     )
     return str(result.path), report, comparison_figure(result.reference, result.clone)
 
@@ -118,7 +119,7 @@ def create_app():
         gr.Markdown(
             "# Voice Cloning Studio\n"
             "Give a 3–15 second voice sample and some text. The studio speaks the text in that voice "
-            "using XTTS-v2, then shows how close the clone is to the original. Every clone carries an "
+            "using Chatterbox (English only), then shows how close the clone is to the original. Every clone carries an "
             "inaudible watermark and is tagged as AI-generated."
         )
         with gr.Tab("Clone a voice"):
@@ -126,8 +127,6 @@ def create_app():
                 with gr.Column():
                     ref_in = gr.Audio(sources=["upload", "microphone"], type="filepath", label="Voice sample (3–15 s of speech)")
                     text_in = gr.Textbox(label=f"Text to speak (up to {MAX_TEXT_CHARS} characters)", lines=3, max_length=MAX_TEXT_CHARS)
-                    denoise_in = gr.Checkbox(label="Reduce background noise (only for noisy recordings: it can remove parts of clean speech)", value=False)
-                    lang_in = gr.Dropdown(list(XTTS_LANGUAGES), value="English", label="Language of the text (quality was measured for English only)")
                     consent_in = gr.Checkbox(label="I have the speaker's permission to clone this voice", value=False)
                     challenge = gr.State(None)
                     with gr.Accordion("Spoken consent" + (" (required)" if REQUIRE_SPOKEN_CONSENT else " (recommended)"),
@@ -143,10 +142,10 @@ def create_app():
                     audio_out = gr.Audio(label="Cloned speech (watermarked)", type="filepath")
                     report_out = gr.Markdown()
             plot_out = gr.Plot(label="Reference vs clone")
-            examples = [[str(p), EXAMPLE_TEXT, False, True, "English"] for p in EXAMPLES if p.exists()]
+            examples = [[str(p), EXAMPLE_TEXT, True] for p in EXAMPLES if p.exists()]
             if examples:
-                gr.Examples(examples, inputs=[ref_in, text_in, denoise_in, consent_in, lang_in], label="CMU ARCTIC examples")
-            go.click(clone, inputs=[ref_in, text_in, denoise_in, consent_in, lang_in, consent_audio_in, challenge],
+                gr.Examples(examples, inputs=[ref_in, text_in, consent_in], label="CMU ARCTIC examples")
+            go.click(clone, inputs=[ref_in, text_in, consent_in, consent_audio_in, challenge],
                      outputs=[audio_out, report_out, plot_out],
                      concurrency_limit=1)
         with gr.Tab("Check for watermark"):
@@ -156,8 +155,8 @@ def create_app():
             check_out = gr.Markdown()
             check_btn.click(check_file, inputs=check_in, outputs=check_out, concurrency_limit=2)
         gr.Markdown(
-            f"Model: XTTS-v2 by Coqui, under the [Coqui Public Model License]({CPML_URL}) (non-commercial use only; "
-            "this applies to the generated audio too). Watermark: AudioSeal (Meta, MIT). "
+            f"Model: {MODEL_NAME} by Resemble AI, [MIT licence]({MODEL_LICENSE_URL}). "
+            "Watermarks: AudioSeal (Meta, MIT) added by this studio, and Chatterbox's own Perth watermark. "
             "Example voices: CMU ARCTIC, Carnegie Mellon University. Clone only voices you have permission to use."
         )
     demo.queue(max_size=8)

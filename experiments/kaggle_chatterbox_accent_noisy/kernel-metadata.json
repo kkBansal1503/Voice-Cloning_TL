@@ -1,0 +1,13 @@
+{
+  "id": "hardikgautam25/chatterbox-accented-and-noisy",
+  "title": "Chatterbox accented and noisy",
+  "code_file": "chatterbox_accent_noisy.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["hardikgautam25/cmu-arctic-accented-eval", "hardikgautam25/cmu-arctic-xtts-settings-noise"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

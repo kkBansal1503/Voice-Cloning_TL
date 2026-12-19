@@ -18,13 +18,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voiceclone"
-version = "0.4.0"
+version = "0.6.0"
 description = "Voice Cloning & Speech Synthesis Studio: zero-shot voice cloning, evaluation and AI watermarking"
 requires-python = ">=3.10,<3.13"
 authors = [{ name = "Hardik Gautam" }]
 
 [tool.setuptools]
 packages = ["voiceclone"]
+
+[tool.setuptools.package-data]
+voiceclone = ["webapp/**/*"]
 
 [tool.ruff.lint.per-file-ignores]
 "week4/build_site_assets.py" = ["E501"]  # HTML templates

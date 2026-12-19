@@ -7,7 +7,7 @@ import pytest
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
-for folder in ("week1", "week2", "week3", "week4"):  # command-line scripts; shared code is the voiceclone package
+for folder in ("week1", "week2", "week3", "week4", "experiments"):  # command-line scripts; shared code is the voiceclone package
     sys.path.insert(0, str(ROOT / folder))
 
 SR = 16000

@@ -20,7 +20,7 @@ def fake_pipeline(tmp_path, monkeypatch):
             raise service.RequestError("The consent phrase did not match.")
         return SimpleNamespace(similarity=0.61)
 
-    monkeypatch.setattr(service, "load_reference", lambda p, denoise=False: "REF")
+    monkeypatch.setattr(service, "load_reference", lambda p: "REF")
     monkeypatch.setattr(service, "check_consent", check_consent)
     monkeypatch.setattr(service, "clone_voice", lambda ref, text, lang: SimpleNamespace(
         path=out, band="high", similarity=0.55, seconds=1.0))
