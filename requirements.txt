@@ -8,3 +8,4 @@ coqui-tts[codec]
 six
 transformers>=4.57,<5
 noisereduce
+streamlit
