@@ -1,4 +1,4 @@
-# Voice-Cloning_TL# Voice Cloning & Speech Synthesis
+# Voice Cloning & Speech Synthesis
 
 Zero-shot voice cloning with the pretrained XTTS-v2 model. Give it a short reference clip and some text, and it generates speech in that voice. This is a Tinkering Lab Winter Project 2026 submission.
 
