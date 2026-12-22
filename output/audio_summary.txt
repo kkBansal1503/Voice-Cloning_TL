@@ -1,0 +1,10 @@
+
+AUDIO ANALYSIS REPORT
+=====================
+
+Sampling Rate: 22050 Hz
+Number of Samples: 611520
+Duration: 27.7333 seconds
+
+Maximum Amplitude: 0.070159912109375
+Minimum Amplitude: -0.06072998046875

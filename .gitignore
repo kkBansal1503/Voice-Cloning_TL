@@ -1,0 +1,10 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Personal audio recordings
+sample.wav
+Sample.wav.m4a
