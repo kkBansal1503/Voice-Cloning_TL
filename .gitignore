@@ -5,3 +5,6 @@ __pycache__/
 *.wav
 *.mp3
 sine_wave.png
+outputs/
+audio_samples/
+*.pyc

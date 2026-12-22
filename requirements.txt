@@ -4,3 +4,4 @@ matplotlib
 librosa
 soundfile
 PyQt6
+scipy
