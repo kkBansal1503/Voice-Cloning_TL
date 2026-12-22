@@ -50,3 +50,69 @@ are planned for subsequent experiments.
 ### Responsible Use
 Use only your own voice or recordings from speakers who
 have explicitly consented to voice cloning.
+
+## Extended Audio Analysis and Evaluation
+
+### New Features
+
+- Interactive multi-reference voice cloning
+- English and Hindi speech generation
+- Inference time and Real-Time Factor measurement
+- Automated CSV experiment logging
+- ECAPA-TDNN speaker embedding extraction
+- Cosine similarity evaluation
+- Waveform visualization
+- FFT frequency spectrum analysis
+- STFT and Mel-spectrogram visualization
+- Side-by-side original and cloned audio comparison
+- Silence trimming, noise reduction and normalization
+
+### Usage
+
+Run the interactive voice cloning program:
+
+```bash
+python zero_shot/multispeaker.py
+```
+
+Generate audio analysis plots:
+
+```bash
+python audio_analysis/analyzer.py
+```
+
+Compare original and cloned recordings:
+
+```bash
+python audio_analysis/comparison.py
+```
+
+Preprocess the reference audio:
+
+```bash
+python audio_analysis/preprocessing.py
+```
+
+Evaluate speaker similarity:
+
+```bash
+python zero_shot/evaluation.py
+```
+
+### Preliminary Experimental Results
+
+- Observed Real-Time Factor: 0.595
+- Generated audio duration: 8.16 seconds
+- Inference time: 4.85 seconds
+- Cleaned reference cosine similarity: 0.6683
+
+These are preliminary single-speaker results.
+Controlled repeated experiments are required to
+establish the effectiveness of audio preprocessing.
+
+### Future Work
+
+- Interactive Gradio voice cloning studio
+- Real-time spectrogram comparison
+- Consent mechanism and synthetic audio disclosure
+- Final testing and demonstration
