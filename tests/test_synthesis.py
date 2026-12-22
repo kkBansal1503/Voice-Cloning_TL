@@ -60,10 +60,10 @@ def test_chatterbox_wrapper_prepares_voice_then_speaks():
         sr = 24000
         prepared = None
 
-        def prepare_conditionals(self, path):
+        def prepare_conditionals(self, path, exaggeration=0.5):
             self.prepared = path
 
-        def generate(self, text):
+        def generate(self, text, exaggeration=0.5, cfg_weight=0.5):
             assert self.prepared, "voice must be prepared first"
             return torch.ones(1, 240)
 

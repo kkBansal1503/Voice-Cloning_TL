@@ -13,10 +13,12 @@ from voiceclone import api, service, web
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(service, "WORK_DIR", tmp_path)
     out = tmp_path / "clone.wav"
+    calls = []
     out.write_bytes(b"RIFFfake")
     tone = np.sin(np.linspace(0, 2000, 16000)).astype(np.float32)
 
-    def clone_voice(ref, text, lang, progress=None):
+    def clone_voice(ref, text, lang, progress=None, expressiveness=0.5):
+        calls.append(expressiveness)
         progress(0.5, "Speaking sentence 1 of 1 (about 3 s in total on cpu)")
         if "explode" in text:
             raise service.RequestError("This text would take too long. Please shorten it.")
@@ -30,7 +32,9 @@ def client(monkeypatch, tmp_path):
 
     monkeypatch.setattr(service, "models", models)
     monkeypatch.setattr(service, "check_consent", lambda path, ref, phrase, words: SimpleNamespace(similarity=0.7))
-    return TestClient(api.create_api(api_keys=""))
+    c = TestClient(api.create_api(api_keys=""))
+    c.clone_calls = calls
+    return c
 
 
 def wait_for(client, job_id):
@@ -178,3 +182,36 @@ def test_forwarded_address_is_used_only_behind_a_trusted_proxy(monkeypatch):
     assert api._client_key(req("1.1.1.1")) == api._client_key(req("2.2.2.2"))          # proxy address for everyone
     monkeypatch.setenv("VOICECLONE_TRUST_PROXY", "1")
     assert api._client_key(req("1.1.1.1")) != api._client_key(req("2.2.2.2"))
+
+
+def test_expressiveness_reaches_the_model_and_is_checked(client):
+    r = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true", "sample": "clb", "expressiveness": "0.8"})
+    job = wait_for(client, r.json()["job_id"])
+    assert job["status"] == "done" and client.clone_calls[-1] == 0.8 and job["result"]["expressiveness"] == 0.8
+    r = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true", "sample": "clb"})
+    wait_for(client, r.json()["job_id"])
+    assert client.clone_calls[-1] == 0.5                       # default when the page sends nothing
+    bad = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true", "sample": "clb", "expressiveness": "3"})
+    assert bad.status_code == 400 and "Expressiveness" in bad.json()["error"]
+
+
+def test_chatterbox_wrapper_passes_expressiveness():
+    torch = pytest.importorskip("torch")                         # the light CI set has none
+    from voiceclone.synthesis import ChatterboxVoice
+    seen = {}
+
+    class FakeModel:
+        sr = 24000
+        def prepare_conditionals(self, path, exaggeration=0.5):
+            seen["prep"] = exaggeration
+        def generate(self, text, exaggeration=0.5, cfg_weight=0.5):
+            seen["gen"] = (exaggeration, cfg_weight)
+            return torch.zeros(1, 10)
+
+    v = ChatterboxVoice(FakeModel())
+    v.set_voice("ref.wav", expressiveness=1.0)
+    v.speak("Hi.")
+    assert seen["prep"] == 1.0 and seen["gen"][0] == 1.0 and abs(seen["gen"][1] - 0.3) < 1e-9
+    v.set_voice("ref.wav")
+    v.speak("Hi.")
+    assert seen["gen"] == (0.5, 0.5)                              # the default is the model's own default

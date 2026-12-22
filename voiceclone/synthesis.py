@@ -27,19 +27,25 @@ class GenerationTimeout(RuntimeError):
 class ChatterboxVoice:
     """Thin wrapper around chatterbox.tts.ChatterboxTTS (Resemble AI, MIT licence).
 
-    The voice is prepared once per request from the reference file, then each sentence is spoken
-    with the model's default settings (the ones benchmarked in experiments/README.md).
-    Chatterbox adds its own inaudible Perth watermark to every output."""
+    The voice is prepared once per request from the reference file, then each sentence is spoken.
+    `expressiveness` is Chatterbox's `exaggeration` (0.5 = its default, the setting benchmarked in
+    experiments/README.md). Above 0.5 the model's own advice is to lower `cfg_weight` as well, which
+    slows the pace a little and keeps very expressive speech stable; this wrapper does that linearly
+    (0.5 at expressiveness 0.5, 0.3 at 1.0). Chatterbox adds its own inaudible Perth watermark."""
 
     def __init__(self, model):
         self.model = model
         self.sample_rate = model.sr
+        self.expressiveness = 0.5
 
-    def set_voice(self, reference_path):
-        self.model.prepare_conditionals(str(reference_path))
+    def set_voice(self, reference_path, expressiveness=0.5):
+        self.expressiveness = float(expressiveness)
+        self.model.prepare_conditionals(str(reference_path), exaggeration=self.expressiveness)
 
     def speak(self, sentence):
-        return self.model.generate(sentence).squeeze(0).cpu().numpy()
+        e = self.expressiveness
+        cfg = 0.5 if e <= 0.5 else 0.5 - (e - 0.5) * 0.4
+        return self.model.generate(sentence, exaggeration=e, cfg_weight=cfg).squeeze(0).cpu().numpy()
 
 
 def split_sentences(text):

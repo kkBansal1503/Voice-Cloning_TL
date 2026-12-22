@@ -126,6 +126,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
               </button>
               <p class="mic-label" id="recLabel">Press to record. Stops by itself at 15 seconds.</p>
+              <button type="button" class="btn btn-ghost btn-small" id="recCancel" hidden>Discard this take</button>
             </div>
             <div class="tabpane" data-tabpane="upload">
               <label class="drop" id="refDrop" for="refFile">
@@ -141,6 +142,10 @@
               <p><b id="chosenName">Voice sample</b><span id="chosenMeta"></span></p>
               <canvas id="refWave" height="44"></canvas>
             </div>
+            <div class="chosen-actions">
+              <button type="button" class="link-btn" id="refRedo" hidden>Record again</button>
+              <button type="button" class="link-btn" id="refRemove">Remove</button>
+            </div>
           </div>
         </div>
 
@@ -151,6 +156,12 @@
           <div class="field">
             <textarea id="text" rows="5" maxlength="400" placeholder="Type the words to speak in this voice"></textarea>
             <span class="counter"><b id="count">0</b> / <span id="maxChars">400</span></span>
+          </div>
+          <div class="expr">
+            <div class="expr-head"><label for="expr">Expressiveness</label><b id="exprName">Natural</b></div>
+            <input type="range" id="expr" min="0.25" max="1" step="0.05" value="0.5" aria-describedby="exprHint">
+            <div class="expr-scale" aria-hidden="true"><span>Calm</span><span>Natural</span><span>Dramatic</span></div>
+            <p class="fine" id="exprHint">How lively the clone sounds. The voice sample still sets most of the tone; Natural is the setting the scores were measured at.</p>
           </div>
           <div class="chips" id="chips">
             <button type="button">The quick brown fox jumps over the lazy dog, and the studio hears every word.</button>
@@ -175,6 +186,7 @@
             <div class="row">
               <button type="button" class="btn btn-ghost btn-small" id="phraseBtn">Get a phrase</button>
               <button type="button" class="btn btn-ghost btn-small" id="phraseRec" hidden>Record the speaker</button>
+              <button type="button" class="btn btn-ghost btn-small" id="phraseCancel" hidden>Discard</button>
               <span class="fine" id="phraseState"></span>
             </div>
           </details>

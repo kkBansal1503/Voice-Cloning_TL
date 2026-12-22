@@ -144,10 +144,13 @@ def register(app, api_error, save_upload):
     @app.post("/web/api/clone", include_in_schema=False)
     async def clone(text: str = Form(...), consent: bool = Form(False), sample: str = Form(""),
                     reference: UploadFile | None = File(None), consent_recording: UploadFile | None = File(None),  # noqa: B008
-                    challenge_id: str = Form("")):
+                    challenge_id: str = Form(""), expressiveness: float = Form(0.5)):
         if not consent:
             raise RequestError("Please confirm you have the speaker's permission to clone this voice.")
         text = service.check_text(text, "English")
+        lo, hi = service.EXPRESSIVENESS_RANGE
+        if not lo <= expressiveness <= hi:
+            raise RequestError(f"Expressiveness must be between {lo} and {hi}.")
         if sample and sample not in SAMPLES:
             raise RequestError("Unknown example voice.")
         if not sample and reference is None:
@@ -191,12 +194,12 @@ def register(app, api_error, save_upload):
                     jobs.update(jid, progress=0.12, message="Loading the voice model")
                     _, device = service.models()
                     jobs.update(jid, estimate_s=round(estimate_seconds(text, device), 1))
-                    result = service.clone_voice(ref, text, "English",
+                    result = service.clone_voice(ref, text, "English", expressiveness=expressiveness,
                                                  progress=lambda f, d: jobs.update(jid, progress=float(f), message=d))
                     jobs.update(jid, progress=0.95, message="Drawing the comparison")
                     payload = {
                         "similarity": round(float(result.similarity), 3), "band": result.band,
-                        "seconds": round(result.seconds, 1), "device": result.device, "text": text,
+                        "seconds": round(result.seconds, 1), "device": result.device, "text": text, "expressiveness": expressiveness,
                         "consent_similarity": round(float(spoken.similarity), 3) if spoken else None,
                         "audio_url": f"/web/api/jobs/{jid}/audio",
                         "reference": analysis_payload(result.reference), "clone": analysis_payload(result.clone),

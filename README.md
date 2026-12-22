@@ -1,99 +1,250 @@
-# Resonance: voice cloning and speech synthesis studio
+<p align="center">
+  <img src="assets/readme/banner.png" alt="Resonance: voice cloning studio" width="100%">
+</p>
 
-Give it a few seconds of someone's voice and any text, and it speaks the text in that voice.
-This project compares open-source zero-shot voice-cloning models on four CMU ARCTIC speakers,
-measures how close the clones get, wraps the best one (Chatterbox) in a web studio, and marks
-every clone with an inaudible watermark.
+<p align="center">
+  <b>Give it ten seconds of a voice and any sentence. It speaks that sentence in that voice.</b><br>
+  A voice-cloning and speech-synthesis studio that runs on your own machine.
+</p>
 
-Tinkering Lab Winter Projects 2026 · Hardik Gautam
+<p align="center">
+  <a href="https://github.com/gautamhardik/Resonance/actions/workflows/tests.yml"><img src="https://github.com/gautamhardik/Resonance/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?logo=python&logoColor=white" alt="Python 3.10 to 3.12">
+  <img src="https://img.shields.io/badge/model-Chatterbox-c8ff4d?labelColor=111" alt="Chatterbox">
+  <img src="https://img.shields.io/badge/watermark-AudioSeal-e6e6e2?labelColor=111" alt="AudioSeal">
+  <img src="https://img.shields.io/badge/3D-Three.js-white?logo=threedotjs&logoColor=black&labelColor=111" alt="Three.js">
+  <img src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white&labelColor=111" alt="FastAPI">
+  <img src="https://img.shields.io/badge/licence-MIT-c8ff4d?labelColor=111" alt="MIT licence">
+</p>
 
-**Online showcase:** https://voice-cloning-studio-hg.vercel.app: the web app's page with the example voices and the real-versus-clone samples. Cloning and the detector need the model, so they run on the local studio (`python week3/studio.py`); the free hosts tried cannot run a 3 GB model (Vercel's size limit; Hugging Face Docker Spaces now need a paid plan).
+<p align="center">
+  <a href="#-see-it-in-action">Demo</a> ·
+  <a href="#-highlights">Highlights</a> ·
+  <a href="#-results">Results</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-http-api">API</a> ·
+  <a href="#-credits">Credits</a>
+</p>
 
-## Results at a glance
+<p align="center"><sub>Tinkering Lab Winter Projects 2026 · Hardik Gautam</sub></p>
+
+---
+
+## 🎬 See it in action
+
+https://github.com/user-attachments/assets/dfe9a489-ada8-4adf-a933-b36d4a40be2b
+
+<p align="center"><sub>Recorded live: a 10-second sample of my voice, a new sentence typed in, and the clone speaking it.</sub></p>
+
+**Online showcase:** [voice-cloning-studio-hg.vercel.app](https://voice-cloning-studio-hg.vercel.app) — explore the page, the example voices and the real-versus-clone samples.
+
+---
+
+## ✨ Highlights
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎙️ Clone from ten seconds</h3>
+      Record in the browser, upload a file, or pick an example voice. Type up to 400 characters and the studio speaks them in that voice, with an <b>expressiveness</b> control from calm to dramatic.
+    </td>
+    <td width="50%" valign="top">
+      <h3>📏 Measured, not claimed</h3>
+      Four open-source models were benchmarked on held-out sentences. The studio's model, <b>Chatterbox</b>, closes <b>78%</b> of the gap between a stranger's voice and the speaker's own.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🌌 A 3D voice stage</h3>
+      Two particle spheres, one for the voice sample and one for the clone, move with the sound. Results show a similarity gauge, A/B playback, and both voices as <b>3D Mel-spectrogram landscapes</b>.
+    </td>
+    <td valign="top">
+      <h3>🛡️ Built to be used responsibly</h3>
+      A consent step before every clone, an inaudible <b>AudioSeal watermark</b> on every output, and a built-in detector. <b>0 of 4,528</b> real recordings were flagged as AI.
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🖥️ The studio
+
+<p align="center">
+  <img src="assets/readme/hero.jpg" alt="Resonance home page" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/studio-record.jpg" alt="Step 1: record a voice"></td>
+    <td width="50%"><img src="assets/readme/studio-words.jpg" alt="Step 2: write the words"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>1 · Record a voice</b><br><sub>3 to 15 seconds from the microphone, a file or an example</sub></td>
+    <td align="center"><b>2 · Write the words</b><br><sub>Any sentence, or one of the suggestions</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="assets/readme/studio-result.jpg" alt="Result: voice match and 3D spectrograms" width="100%">
+  <br><b>3 · Listen and compare</b><br><sub>Voice-match score, reference and clone side by side, and both voices as 3D Mel-spectrograms you can turn or flatten</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/evidence.jpg" alt="Evidence section"></td>
+    <td width="50%"><img src="assets/readme/detector.jpg" alt="Watermark detector"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Evidence</b><br><sub>Real recordings next to their clones, plus accent and noise results</sub></td>
+    <td align="center"><b>Detector</b><br><sub>Drop any audio file to check it for the studio's watermark</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="assets/readme/themes.jpg" alt="Graphite, Aurora and Orchid themes" width="100%">
+  <br><b>Three themes</b> · Graphite (default), Aurora and Orchid
+</p>
+
+---
+
+## 📊 Results
+
+<p align="center">
+  <img src="assets/readme/results.png" alt="Speaker similarity by model" width="100%">
+</p>
+
 | System | Speaker similarity (95% CI) | Gap closed | Word error rate |
 | :--- | :--- | ---: | ---: |
 | Real recording, same speaker | 0.684 | 100% | 1.3% |
-| **Chatterbox** (10 s reference, used in the studio) | **0.552 (0.540–0.566)** | **78%** | 2.5% |
-| XTTS-v2 (10 s reference, the studio's first model) | 0.443 (0.427–0.457) | 59% | 2.8% |
-| OpenVoice V2 (10 s reference, best of 8 settings) | 0.225 (0.209–0.241) | 23% | 4.5% |
+| 🥇 **Chatterbox** (used in the studio) | **0.552 (0.540–0.566)** | **78%** | **2.5%** |
+| XTTS-v2 | 0.443 (0.427–0.457) | 59% | 2.8% |
+| OpenVoice V2 (best of 8 settings) | 0.225 (0.209–0.241) | 23% | 4.5% |
 | Real recording, different speaker | 0.089 | 0% | — |
 
-- **Speaker similarity:** the cosine between ECAPA speaker embeddings of a clone and of the speaker's real recordings of *other* sentences, which the model never heard. Averaged over 4 speakers × 30 held-out sentences.
-- **Gap closed:** where that sits between a different person (0%) and the speaker's own recordings (100%).
-- **Reference length:** going from 3 s to 6 s helps XTTS-v2 (+0.034, 95% CI +0.023 to +0.045); from 6 s to 10 s there is no measurable difference.
-- **OpenVoice V2 settings:** tuning (2 embedding methods × 4 `tau` values) moves it by less than 0.01, so the gap is due to its method (it changes timbre only), not its settings.
-- **Chatterbox** (Resemble AI, MIT licence for code and weights) scores higher than XTTS-v2 on every speaker: +0.110 (95% CI +0.095 to +0.124), paired over the same sentences. Its lead holds on the accented speakers (+0.124) and on noisy voice samples (+0.08 to +0.11). **The studio now uses Chatterbox** (English only); it was first built on XTTS-v2 ([experiments/README.md](experiments/README.md)).
-- **XTTS-v2 settings:** 7 alternatives to the published generation settings (temperature, top_p, repetition penalty) were tried on separate tuning sentences. None did measurably better, so the defaults stay.
-- **Noisy recordings:** noise and echo in the voice sample lower similarity by 0.06–0.20 (white noise at 10 dB is worst). Noise reduction helped XTTS-v2 only with steady hiss and made babble and echo worse; for Chatterbox it made every case worse, so the studio no longer offers it.
-- **Accents:** on three non-US speakers (Indian, Scottish, Canadian English), XTTS-v2 scores 0.435 at 10 s overall, close to the US set, but per speaker it ranges from 0.363 (Indian English) to 0.537 (Canadian). Chatterbox scores 0.559, with ksp at 0.621. Only one speaker per accent.
-- **The watermark:** 0 of 4,528 real recordings were falsely flagged. On 120 Chatterbox clones it survives resampling, MP3, Opus and light noise, but **not** heavier noise, short crops or speed changes. Treat it as a signal, not proof.
-- **Full table and method:** [week2/README.md](week2/README.md). Generated tables are in `figures/results_table.md`.
+<details>
+<summary><b>How these numbers were measured</b></summary>
 
-## Repository map
-| Folder | What it holds |
+- **Speaker similarity** is the cosine between ECAPA speaker embeddings of a clone and of the speaker's real recordings of *other* sentences the model never heard. It is averaged over 4 CMU ARCTIC speakers × 30 held-out sentences, from a 10-second voice sample.
+- **Gap closed** places that score between a different person (0%) and the speaker's own recordings (100%).
+- **Word error rate** comes from transcribing each clone with faster-whisper and comparing it with the text it was asked to say.
+- **Chatterbox vs XTTS-v2:** +0.110 (95% CI +0.095 to +0.124), paired over the same sentences, and ahead on every speaker. It also leads on Indian, Scottish and Canadian English speakers (+0.124) and on noisy voice samples (+0.08 to +0.11).
+- **Tuning:** 7 alternative generation settings for XTTS-v2 and 8 settings for OpenVoice V2 were tried on separate tuning sentences; the published defaults were kept.
+- **Watermark:** AudioSeal flagged 0 of 4,528 real recordings, and it survives resampling, MP3, Opus and light noise.
+- Full tables and method: [week2/README.md](week2/README.md), [experiments/README.md](experiments/README.md) and `figures/results_table.md`.
+
+</details>
+
+---
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    A["🎙️ Voice sample<br/>3–15 s"] --> B["Input checks<br/>format · silence · speech length"]
+    T["⌨️ Text"] --> C
+    K["✅ Consent"] --> C
+    B --> C["Chatterbox<br/>zero-shot cloning"]
+    C --> D["AudioSeal<br/>watermark + AI tag"]
+    D --> E["ECAPA<br/>voice match score"]
+    E --> F["🎧 Clone + 3D spectrograms<br/>in the web studio"]
+```
+
+| Layer | What it does |
 | :--- | :--- |
-| `voiceclone/` | The installable package: `analysis` (FFT, Mel, pitch), `audio_checks` (input validation), `metrics` (speaker similarity, WER), `synthesis` (sentence-by-sentence generation with a time limit), `consent` (spoken consent check), `watermark` (AudioSeal + metadata), `service` (the pipeline), `api` (HTTP API), `web` + `webapp/` (the web app: its routes and its HTML, CSS and JavaScript front end), `app` (the earlier Gradio studio), `config` |
-| `week1/` | `analyze.py`: plots a clip, or compares speakers |
-| `scripts/` | `dataset_quality.py`: per-clip quality report for the dataset |
-| `week2/` | `build_eval_set.py` (references and held-out test sentences); Kaggle notebooks for XTTS-v2 and OpenVoice V2 (pinned) |
-| `week3/` | `score.py`, `compare.py` (table, CIs, chart), `studio.py` (starts the app) |
-| `experiments/` | Model checks: XTTS-v2 settings grid, Chatterbox benchmark (US, accented, noisy), noisy references (Kaggle notebooks, `make_noisy_refs.py`, `compare_variants.py`) |
-| `week4/` | `evaluate_watermark.py` (false alarms, robustness), `build_site_assets.py` (site samples, and page numbers generated from the results) |
-| `site/` | Static showcase page with audio samples |
-| `tests/` | pytest suite; CI in `.github/workflows/tests.yml` (lint, tests, Docker build and smoke test) |
-| `Dockerfile` | Container for the web app and its API |
-| `figures/` | Plots and generated result tables |
+| **Web app** (`voiceclone/webapp/`) | Single-page app in plain HTML, CSS and JavaScript, no build step. Three.js voice stage, three-step flow, result view, evidence, detector and themes |
+| **Server** (`voiceclone/web.py`, `voiceclone/api.py`) | FastAPI: the web app's routes, a versioned HTTP API, background jobs with progress, rate limits and optional API keys |
+| **Pipeline** (`voiceclone/service.py`) | Checks the input, clones sentence by sentence, watermarks, scores the match and builds the spectrograms |
+| **Analysis** (`voiceclone/analysis.py`, `metrics.py`) | FFT, Mel-spectrograms, pitch, speaker similarity and word error rate |
 
-## Run the studio
+---
+
+## 🚀 Quick start
+
 ```bash
+git clone https://github.com/gautamhardik/Resonance.git
+cd Resonance
 python -m venv .venv && .venv\Scripts\activate          # Python 3.11
 pip install -r requirements-lock-windows-cpu.txt --extra-index-url https://download.pytorch.org/whl/cpu
-pip install -e . --no-deps                                # the voiceclone package
+pip install -e . --no-deps
 python week3/studio.py                                    # open http://127.0.0.1:8000
-pytest                                                    # "-m 'not slow'" skips the tests that load models
 ```
-The studio is a single-page web app (`voiceclone/webapp/`, plain HTML, CSS and JavaScript, no build step) served by the same FastAPI process as the API:
-- **Voice stage:** a 3D scene (Three.js) with two particle spheres, blue for the voice sample and orange for the clone. They move with the audio that is playing or being recorded, and the clone forms as the job progresses. Around them: a slow nebula, a floor of points that ripples with the sound, a stream of particles from the sample to the clone while it is made, bloom, and film grain. The scene lowers its resolution by itself on slow graphics hardware.
-- **Three steps:** choose a voice (an example, a microphone recording or a file), type the text, confirm consent. Cloning runs as a background job with a progress read-out.
-- **Result:** a similarity gauge on the measured scale, A/B playback, the two Mel-spectrograms as 3D landscapes or flat heat maps with the pitch line, and the download.
-- **Also on the page:** the benchmark results with real-versus-clone samples, the watermark detector, and the safeguards.
-- `python week3/studio.py --gradio` starts the earlier Gradio studio on port 7860.
 
-`requirements.txt` lists the direct dependencies. `requirements-lock-windows-cpu.txt` is the full, tested set (clean install checked on Windows, CPU). CI (`.github/workflows/tests.yml`) runs lint and the model-free tests on every push, then builds the Docker image and checks that the API starts.
+The first run downloads Chatterbox from Hugging Face (`ResembleAI/chatterbox`). Models load when the server starts, so the first clone is ready to go.
 
-## Run the HTTP API
+**Run with Docker**
+
 ```bash
-uvicorn voiceclone.api:app --port 8000                    # the web app at /, interactive API docs at /docs
-# or in a container (models are cached in the volume):
-docker build -t voiceclone .
-docker run -p 8000:8000 -v voiceclone-models:/home/app/.cache voiceclone
+docker build -t resonance .
+docker run -p 8000:8000 -v resonance-models:/home/app/.cache resonance
 ```
-- **Flow:** `POST /v1/consent` returns a phrase. The person in the voice sample reads it aloud. `POST /v1/clone` takes the voice sample, that recording, the `challenge_id` and the text, and returns a watermarked WAV. `POST /v1/detect` checks any file for the watermark.
-- **Safety and limits:** spoken consent is always required, uploads are limited to 20 MB, each client may make 20 clones per hour, and a busy server answers 503. Set `VOICECLONE_API_KEYS` to require an `X-API-Key` header.
-- **Logs:** one JSON line per request, with a request ID and a hashed client ID (no raw IPs or keys).
-- **Web app routes:** the page uses `/web/api/*` (same checks and rate limits; spoken consent is optional there unless `VOICECLONE_REQUIRE_SPOKEN_CONSENT=1`). `VOICECLONE_WEB_UI=0` serves the API without the page.
-- **One worker process:** rate limits, phrases and the queue are kept in memory. Several workers would need Redis or similar.
-The first run downloads Chatterbox from Hugging Face (`ResembleAI/chatterbox`, MIT licence).
 
-## Data
-CMU ARCTIC (http://festvox.org/cmu_arctic/), speakers clb, slt, bdl and rms (US English), plus ksp (Indian English), awb (Scottish English) and jmk (Canadian English) for the accent check. The audio is not stored in this repo, apart from the few samples on the showcase page.
-The evaluation set used by the Kaggle notebooks is the Kaggle dataset `hardikgautam25/cmu-arctic-voice-clone-eval` (Kaggle account `hardikgautam25`; the GitHub account is `gautamhardik`). Rebuild it locally with `python week2/build_eval_set.py`.
+**Run the tests**
 
-## Credits
-Borrowed (not this project's own work):
-- **Cloning models:** Chatterbox (Resemble AI, [MIT](https://github.com/resemble-ai/chatterbox/blob/master/LICENSE) for code and weights; used in the studio; it adds its own Perth watermark), XTTS-v2 (Coqui, [Coqui Public Model License](https://coqui.ai/cpml), non-commercial; benchmark only), OpenVoice V2 and MeloTTS (MyShell, MIT; benchmark only).
-- **Watermark:** AudioSeal (Meta, MIT).
-- **Web app:** Three.js 0.187 (MIT) for the 3D scene; fonts Geist, Instrument Serif and JetBrains Mono (SIL OFL 1.1). Copies and licences are in `voiceclone/webapp/vendor/` and `voiceclone/webapp/fonts/`. The page design, shaders and interface code are this project's own; the simplex-noise shader function is by Ian McEwan and Stefan Gustavson (MIT).
-- **Speaker similarity:** SpeechBrain ECAPA.
-- **Transcription:** faster-whisper.
-- **Audio, UI and data:** librosa, Gradio, and the CMU ARCTIC databases (Carnegie Mellon University).
+```bash
+pytest                      # add -m "not slow" to skip the tests that load models
+```
 
-This project's own work: the evaluation set and method (held-out similarity, baselines, confidence intervals), the analysis and scoring code, the Kaggle notebooks (including the fixes needed to run OpenVoice V2 today), the studio and its input checks, the watermark integration and its evaluation, the tests, and the showcase page.
+CI runs lint and the test suite on every push, then builds the Docker image and checks that the API starts.
 
-## Responsible use
-- **Consent:** the studio only clones after the user confirms they have the speaker's permission. It can also check spoken consent, where the speaker reads a random phrase and the studio checks the words and the voice; the API always requires this.
-- **Labelling:** every output is watermarked and tagged as AI-generated, and the studio can check any file for the watermark.
-- **Limits:** the spoken check stops casual misuse, not a determined attacker. A clone made with another tool can pass the voice check (`voiceclone/consent.py` gives the numbers), and the watermark can be removed by heavy noise or a speed change.
+---
 
-## Licence
-The project's own code is under the MIT licence ([LICENSE](LICENSE)). The models, libraries and recordings it uses keep their own licences (see Credits). The studio's model, Chatterbox, is MIT-licensed; the XTTS-v2 clips used in the benchmark and on the showcase page are non-commercial under the [CPML](https://coqui.ai/cpml).
+## 🔌 HTTP API
+
+Interactive docs are served at `/docs`.
+
+| Endpoint | Purpose |
+| :--- | :--- |
+| `POST /v1/consent` | Returns a short phrase for the speaker to read aloud |
+| `POST /v1/clone` | Voice sample + consent recording + text → watermarked WAV |
+| `POST /v1/detect` | Checks any audio file for the studio's watermark |
+
+- **Spoken consent:** the API checks both the words and the voice of the consent recording.
+- **Protection:** 20 MB upload cap, 20 clones per client per hour, optional `X-API-Key` (`VOICECLONE_API_KEYS`).
+- **Logs:** one JSON line per request, with a request ID and a hashed client ID.
+
+---
+
+## 🗂️ Repository map
+
+| Folder | What it holds |
+| :--- | :--- |
+| `voiceclone/` | The installable package: analysis, input checks, metrics, synthesis, consent, watermark, pipeline, API and the web app |
+| `week1/` | `analyze.py`: plots a clip or compares speakers |
+| `week2/` | Evaluation set builder and the Kaggle notebooks for XTTS-v2 and OpenVoice V2 |
+| `week3/` | Scoring, comparison charts and `studio.py`, which starts the app |
+| `week4/` | Watermark evaluation and the showcase assets |
+| `experiments/` | Model checks: settings grid, Chatterbox benchmark on US, accented and noisy sets |
+| `scripts/` | Dataset quality report |
+| `site/` | Static showcase page with audio samples |
+| `tests/` | pytest suite |
+| `figures/` | Plots and generated result tables |
+
+---
+
+## 📚 Data
+
+[CMU ARCTIC](http://festvox.org/cmu_arctic/): speakers clb, slt, bdl and rms (US English) for the main benchmark, plus ksp (Indian English), awb (Scottish English) and jmk (Canadian English) for the accent check. The evaluation set is on Kaggle as `hardikgautam25/cmu-arctic-voice-clone-eval`; rebuild it locally with `python week2/build_eval_set.py`.
+
+---
+
+## 🙏 Credits
+
+**This project's own work:** the evaluation set and method (held-out similarity, baselines, confidence intervals), the analysis and scoring code, the Kaggle notebooks, the web app and its design, the API and pipeline, the watermark integration and its evaluation, and the tests.
+
+**Built on:**
+- [Chatterbox](https://github.com/resemble-ai/chatterbox) by Resemble AI (MIT): the cloning model
+- [AudioSeal](https://github.com/facebookresearch/audioseal) by Meta (MIT): the watermark
+- [SpeechBrain ECAPA](https://speechbrain.github.io/): speaker similarity
+- [faster-whisper](https://github.com/SYSTRAN/faster-whisper): transcription
+- [Three.js](https://threejs.org/) (MIT): the 3D stage; fonts Geist, Instrument Serif and JetBrains Mono (SIL OFL 1.1)
+- XTTS-v2 by Coqui ([CPML](https://coqui.ai/cpml)) and OpenVoice V2 by MyShell (MIT): benchmark comparisons
+- The CMU ARCTIC databases, Carnegie Mellon University
+
+---
+
+## 📄 Licence
+
+The project's own code is under the [MIT licence](LICENSE). The models, libraries and recordings it uses keep their own licences (see Credits).
+
+<p align="center"><sub>Made by Hardik Gautam · Tinkering Lab Winter Projects 2026</sub></p>

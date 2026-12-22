@@ -21,4 +21,4 @@ Public safeguards switched on here:
 
 Free CPU hardware: a clone of one or two sentences takes about one to three minutes, and the Space sleeps when unused, so the first visit after a pause waits for it to wake up and load the model.
 
-Source: https://github.com/gautamhardik/Voice-Cloning_TL
+Source: https://github.com/gautamhardik/Resonance

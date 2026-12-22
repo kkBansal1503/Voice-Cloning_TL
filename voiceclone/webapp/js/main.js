@@ -204,6 +204,7 @@ async function setReference(ref) {
   if (ref.blob) { ref.blobUrl = URL.createObjectURL(ref.blob); ref.url = ref.blobUrl; }
   $("#chosen").hidden = false;
   $("#chosenName").textContent = ref.name; $("#chosenMeta").textContent = "";
+  $("#refRedo").hidden = !ref.recorded;
   $$(".voice").forEach((v) => v.classList.toggle("is-selected", v.dataset.id === ref.sample));
   showError(""); refreshMode();
   try {
@@ -217,9 +218,17 @@ async function setReference(ref) {
     if (state.ref === ref) { $("#chosenMeta").textContent = "preview unavailable"; drawPeaks($("#refWave"), null); }
   }
 }
+function clearReference() {
+  stopPlayback();
+  if (state.ref?.blobUrl) URL.revokeObjectURL(state.ref.blobUrl);
+  state.ref = null;
+  $("#chosen").hidden = true;
+  $$(".voice").forEach((v) => v.classList.remove("is-selected"));
+  showError(""); refreshMode();
+}
 function refTime(p) { if (state.ref?.peaks) drawPeaks($("#refWave"), state.ref.peaks, ICE, p); }
 
-async function toggleRecording(button, label, maxSeconds, done) {
+async function toggleRecording(button, label, maxSeconds, done, cancelButton = null, onCancel = null) {
   if (state.recording) { state.recording.finish(); return; }
   stopPlayback();
   let rec;
@@ -233,16 +242,21 @@ async function toggleRecording(button, label, maxSeconds, done) {
     label.textContent = `Recording… ${s.toFixed(1)} s. Press again to stop.`;
     if (s >= maxSeconds) state.recording?.finish();
   }, 100);
+  const end = () => {
+    clearInterval(timer);
+    const out = rec.stop();
+    scene.feed("ref", null);
+    button.classList.remove("is-live"); button.setAttribute("aria-label", "Start recording");
+    if (cancelButton) cancelButton.hidden = true;
+    state.recording = null; refreshMode();
+    return out;
+  };
   state.recording = {
     analyser: rec.analyser,
-    finish() {
-      clearInterval(timer);
-      const out = rec.stop();
-      scene.feed("ref", null);
-      button.classList.remove("is-live"); button.setAttribute("aria-label", "Start recording");
-      state.recording = null; refreshMode(); done(out);
-    },
+    finish() { done(end()); },
+    cancel() { end(); onCancel?.(); },          // stop and throw the take away
   };
+  if (cancelButton) cancelButton.hidden = false;
   refreshMode();
 }
 
@@ -253,6 +267,7 @@ async function startClone() {
   const form = new FormData();
   form.append("text", $("#text").value.trim());
   form.append("consent", "true");
+  form.append("expressiveness", $("#expr").value);
   if (state.ref.sample) form.append("sample", state.ref.sample);
   else form.append("reference", state.ref.blob, state.ref.fileName || "reference.wav");
   if (state.consentBlob && state.challenge) { form.append("consent_recording", state.consentBlob, "consent.wav"); form.append("challenge_id", state.challenge); }
@@ -405,11 +420,29 @@ function wireStudio() {
   $("#refPlay").addEventListener("click", () => state.ref && play(state.ref.url, "ref", $("#refPlay"), refTime));
 
   // record
-  $("#recBtn").addEventListener("click", () => toggleRecording($("#recBtn"), $("#recLabel"), 15, ({ blob, seconds }) => {
+  const recordSample = () => toggleRecording($("#recBtn"), $("#recLabel"), 15, ({ blob, seconds }) => {
     $("#recLabel").textContent = "Press to record again. Stops by itself at 15 seconds.";
     if (seconds < 3) { showError(`That was ${fmt(seconds)}. Record at least 3 seconds of speech.`); return; }
-    setReference({ blob, name: "Your recording", fileName: "recording.wav" });
-  }));
+    setReference({ blob, name: "Your recording", fileName: "recording.wav", recorded: true });
+  }, $("#recCancel"), () => { $("#recLabel").textContent = "Take discarded. Press to record again."; });
+  $("#recBtn").addEventListener("click", recordSample);
+  $("#recCancel").addEventListener("click", () => state.recording?.cancel());
+  $("#refRemove").addEventListener("click", clearReference);
+  $("#refRedo").addEventListener("click", () => {
+    clearReference();
+    $$(".tabs button").forEach((x) => x.classList.toggle("is-active", x.dataset.tab === "record"));
+    $$(".tabpane").forEach((p) => p.classList.toggle("is-active", p.dataset.tabpane === "record"));
+    recordSample();
+  });
+
+  // expressiveness
+  const expr = $("#expr");
+  const showExpr = () => {
+    const v = +expr.value;
+    $("#exprName").textContent = v < 0.4 ? "Calm" : v <= 0.6 ? "Natural" : v < 0.85 ? "Lively" : "Dramatic";
+    expr.style.setProperty("--fill", `${((v - 0.25) / 0.75) * 100}%`);
+  };
+  expr.addEventListener("input", showExpr); showExpr();
 
   // upload (click or drop)
   const takeFile = (file) => {
@@ -439,10 +472,11 @@ function wireStudio() {
       $("#phraseBtn").textContent = "Get another phrase"; $("#phraseState").textContent = `Valid for ${Math.round(c.expires_in_s / 60)} minutes.`;
     } catch (e) { showError(e.message); }
   });
+  $("#phraseCancel").addEventListener("click", () => state.recording?.cancel());
   $("#phraseRec").addEventListener("click", () => toggleRecording($("#phraseRec"), $("#phraseState"), 20, ({ blob, seconds }) => {
     state.consentBlob = blob; $("#phraseRec").textContent = "Record again";
     $("#phraseState").textContent = `Recorded ${fmt(seconds)}. It is checked when you clone.`;
-  }));
+  }, $("#phraseCancel"), () => { $("#phraseState").textContent = "Discarded. Record again when ready."; }));
 
   // result
   $("#playRef").addEventListener("click", () => state.ref && play(state.ref.url, "ref", $("#playRef"), null));

@@ -116,8 +116,12 @@ def similarity(a, b):
     return metrics.similarity(metrics.embed_audio(a), metrics.embed_audio(b))
 
 
-def clone_voice(reference, text, language, progress=None):
+EXPRESSIVENESS_RANGE = (0.25, 1.0)     # calm .. dramatic; 0.5 is the model default
+
+
+def clone_voice(reference, text, language, progress=None, expressiveness=0.5):
     """Speak `text` in the voice of `reference` (16 kHz array from load_reference).
+    `expressiveness` (0.25-1.0, default 0.5) sets how calm or dramatic the delivery is.
     Returns a CloneResult; the output is watermarked and tagged."""
     import soundfile as sf
 
@@ -135,7 +139,7 @@ def clone_voice(reference, text, language, progress=None):
         start = time.time()
         est = estimate_seconds(text, device)
         with _VOICE_LOCK:
-            voice.set_voice(ref_file)
+            voice.set_voice(ref_file, expressiveness=expressiveness)
             audio, out_sr = synthesize(
                 voice, text, device=device,
                 progress=lambda f, d: progress(0.15 + 0.6 * f, f"{d} (about {est:.0f} s in total on {device})"))
