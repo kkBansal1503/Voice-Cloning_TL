@@ -14,7 +14,7 @@ Build an end-to-end **Voice Cloning & Speech Synthesis Studio** combining Digita
 ## Planned Deliverables
 
 - [x] Audio analyzer script (waveform + Mel-spectrogram plots)
-- [ ] Interactive voice-cloning Gradio/Streamlit web studio
+- [x] Interactive voice-cloning Gradio/Streamlit web studio
 - [ ] GitHub repo + 2-minute demo video (with sample outputs)
 
 ## Learning Resources
@@ -26,11 +26,15 @@ Build an end-to-end **Voice Cloning & Speech Synthesis Studio** combining Digita
 
 ## Setup & Week 1 Demo
 
-Create a virtual environment, install the dependencies, and run the sine wave + FFT script:
+Create a virtual environment, install the dependencies, and run the Week 1 scripts:
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
+
+# If you have an NVIDIA RTX 50-series GPU, install CUDA 12.8 PyTorch first:
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+
 pip install -r requirements.txt
 
 # 1. Pure sine wave + FFT demo
@@ -46,3 +50,25 @@ python src/audio_analyzer.py path/to/clip.wav --out outputs/analysis.png
 python src/audio_analyzer.py --compare data/private/voice_a.wav data/private/voice_b.wav \
   --label-a "Speaker A" --label-b "Speaker B" --out outputs/comparison.png
 ```
+
+## Week 3 Interactive Studio
+
+Launch the Gradio web studio (reuses `src/audio_analyzer.py` for matched waveform and Mel-spectrogram comparisons, `noisereduce` for optional input cleanup, and Coqui XTTS-v2 for zero-shot synthesis):
+
+```bash
+python src/studio_app.py
+```
+
+Open `http://127.0.0.1:7860` in your browser, upload or record a 5–10 second consented voice clip, enter text, optionally enable noise cleanup, and click **Generate Cloned Speech**.
+
+Run the automated checks:
+
+```bash
+pytest -v tests/test_studio_pipeline.py
+```
+
+### Model & License Note
+
+- Uses **Coqui XTTS-v2** (`tts_models/multilingual/multi-dataset/xtts_v2`) via the maintained `coqui-tts` package.
+- XTTS-v2 weights are licensed under the **Coqui Public Model License (CPML)** for non-commercial use. Always clone only your own voice or a voice you have explicit permission to use.
+- Verified locally on Python 3.12 with an NVIDIA GeForce RTX 5050 Laptop GPU (8 GB VRAM, CUDA 12.8).
