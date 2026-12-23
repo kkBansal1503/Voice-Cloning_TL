@@ -1,0 +1,16 @@
+
+STFT ANALYSIS REPORT
+====================
+
+Sampling Rate: 22050 Hz
+FFT Size: 1024
+Hop Length: 256
+Window Length: 1024
+
+STFT Matrix Shape: (513, 2389)
+Number of Frequency Bins: 513
+Number of Time Frames: 2389
+
+Window Duration: 0.046440 seconds
+Hop Duration: 0.011610 seconds
+Frequency Resolution: 21.5332 Hz

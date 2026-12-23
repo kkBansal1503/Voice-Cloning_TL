@@ -1,0 +1,12 @@
+
+MEL SPECTROGRAM ANALYSIS REPORT
+===============================
+
+Sampling Rate: 22050 Hz
+FFT Size: 1024
+Hop Length: 256
+Window Length: 1024
+Number of Mel Filters: 80
+
+Mel Spectrogram Shape: (80, 2389)
+Number of Time Frames: 2389
