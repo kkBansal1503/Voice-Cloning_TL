@@ -1,0 +1,23 @@
+# Dataset zip and extracted folder
+archive.zip
+archive/
+LJSpeech-1.1/
+
+# Audio files & model checkpoints
+*.wav
+*.mp3
+*.pth
+*.safetensors
+*.tar.bz2
+*.zip
+checkpoints_v2/
+outputs_v2/
+run/
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+tfenv/
+coqui-env/
+.streamlit/
