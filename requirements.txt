@@ -1,0 +1,15 @@
+
+# Audio processing
+librosa>=0.10.2,<0.12
+soundfile>=0.12.1,<1.0
+numpy>=1.26,<2.0
+scipy>=1.11
+
+# Visualization
+matplotlib>=3.8,<4.0
+
+# Interactive application
+gradio>=5.0,<7.0
+
+# Testing
+pytest>=8.0,<9.0
