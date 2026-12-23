@@ -153,3 +153,77 @@ Voice-Cloning_TL/
 The repository structure and Python environment have been established.
 
 The audio processing pipeline, pretrained model integration, user interface and visualization components are planned for subsequent development milestones.
+
+## Implemented Components
+
+### 1. Audio Loading
+
+Location: `src/audio/loader.py`
+
+Implemented using Librosa.
+
+Responsibilities:
+- Load WAV, MP3 and FLAC audio files.
+- Preserve original sample rate.
+- Preserve mono or multichannel audio.
+- Extract waveform and audio metadata.
+- Handle missing, unsupported and unreadable files.
+
+### 2. Audio Validation
+
+Location: `src/audio/validator.py`
+
+Responsibilities:
+- Validate file existence and supported extensions.
+- Validate duration configuration.
+- Check loaded audio metadata.
+- Enforce configurable duration limits.
+
+Default duration range: 1–30 seconds.
+
+### 3. Audio Preprocessing
+
+Location: `src/audio/preprocessing.py`
+
+Responsibilities:
+- Convert multichannel audio to mono.
+- Resample audio to a target sample rate.
+- Normalize waveform peak amplitude.
+- Reject silent audio during normalization.
+
+Default target sample rate: 22,050 Hz.
+
+## Audio Processing Workflow
+
+The current processing workflow is:
+
+1. Receive an audio file.
+2. Validate its path and extension.
+3. Load the audio using Librosa.
+4. Validate the loaded audio metadata and duration.
+5. Convert audio to mono when required.
+6. Resample to the desired sample rate.
+7. Normalize the waveform.
+8. Pass the processed audio to subsequent pipeline components.
+
+## Automated Testing
+
+Three test modules have been implemented:
+
+- `tests/test_audio_loader.py`
+- `tests/test_audio_validator.py`
+- `tests/test_preprocessing.py`
+
+Latest result: 22 tests passed.
+
+## Implementation Status
+
+| Component | Status |
+|---|---|
+| Project foundation | Completed |
+| Audio loading | Completed |
+| Audio validation | Completed |
+| Audio preprocessing | Completed |
+| Automated tests | Completed |
+| Voice cloning model integration | Pending |
+| Interactive web interface | Pending |
