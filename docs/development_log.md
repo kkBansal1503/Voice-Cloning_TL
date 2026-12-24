@@ -16,7 +16,7 @@ This document tracks the development progress, technical decisions, implementati
 
 ## Milestone 1: Project Foundation
 
-**Status:** In progress
+**Status:** Completed
 
 ### Objectives
 - Establish the local development environment.
@@ -64,7 +64,7 @@ This document tracks the development progress, technical decisions, implementati
 | Milestone | Planned Work | Status |
 |---|---|---|
 | 1 | Project foundation | Completed |
-| 2 | Audio loading and preprocessing | Planned |
+| 2 | Audio loading and preprocessing | Completed |
 | 3 | Waveform and Mel-spectrogram analyzer | Planned |
 | 4 | Pretrained model evaluation and integration | Planned |
 | 5 | Voice cloning inference pipeline | Planned |
@@ -82,3 +82,70 @@ This document tracks the development progress, technical decisions, implementati
 - Model weights and private recordings will not be committed to GitHub.
 - Technical decisions and implementation changes will be documented as development progresses.
 - Git commits will be prepared milestone-wise and made only after explicit approval.
+
+
+## Milestone 2 — Audio Loading & Preprocessing
+
+**Status:** Implementation completed
+
+### Objectives
+
+Build a reusable audio-processing foundation for the
+voice-cloning pipeline.
+
+### Implementation
+
+Created the following modules:
+
+- `src/audio/loader.py`
+  - Audio loading using Librosa.
+  - WAV, MP3 and FLAC extension support.
+  - Waveform and metadata extraction.
+  - Mono and stereo audio preservation.
+
+- `src/audio/validator.py`
+  - File existence and extension validation.
+  - Duration configuration validation.
+  - Loaded audio metadata validation.
+  - Configurable duration limits.
+
+- `src/audio/preprocessing.py`
+  - Stereo-to-mono conversion.
+  - Sample-rate conversion.
+  - Peak amplitude normalization.
+  - Silent audio handling.
+
+### Testing
+
+Created three automated test modules:
+
+- `tests/test_audio_loader.py`
+- `tests/test_audio_validator.py`
+- `tests/test_preprocessing.py`
+
+**Test results:** 22 passed, 0 failed.
+
+Three dependency-related deprecation warnings were observed
+from `audioread`.
+
+### Documentation
+
+Added:
+
+- `docs/audio_preprocessing.md`
+
+Updated:
+
+- `docs/architecture.md`
+
+### Key Decisions
+
+- Librosa is used as the primary audio-processing library.
+- Original sample rate is preserved during loading.
+- Mono conversion and resampling are separate operations.
+- Peak normalization is used for basic amplitude scaling.
+- Audio-processing functions return structured `AudioData`
+  objects where applicable.
+
+
+
