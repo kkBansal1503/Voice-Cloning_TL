@@ -1,0 +1,63 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Secrets & tokens
+.env
+.env.*
+!.env.example
+*.token
+*.key
+hf_token*
+secrets.json
+
+# Model weights & checkpoints
+*.pth
+*.pt
+*.safetensors
+*.bin
+*.ckpt
+*.onnx
+*.pkl
+models/
+checkpoints/
+tts_cache/
+
+# Audio files (never commit unconsented voices or large audio)
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.webm
+*.aac
+
+# Local data & generated outputs (keep directory placeholders only)
+data/*
+!data/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local video recordings / exports
+*.mp4
+*.mkv
+*.mov
