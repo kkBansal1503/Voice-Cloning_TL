@@ -1,0 +1,1 @@
+Initial setup for voice cloning project
