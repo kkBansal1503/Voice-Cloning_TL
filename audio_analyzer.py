@@ -1,46 +1,89 @@
-"""
-Week 1 Audio DSP Module: Load .wav audio and visualize Waveforms + Log-Mel Spectrograms.
-Supports single-clip analysis and side-by-side two-speaker comparison with a clean shared colorbar.
-"""
+from __future__ import annotations
 
 import argparse
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
-import numpy as np
+
+import matplotlib
+matplotlib.use("Agg")
+
 import librosa
 import librosa.display
 import matplotlib.pyplot as plt
+import numpy as np
+
+SUPPORTED_EXTENSIONS = {".wav", ".mp3"}
+DEFAULT_SR = 22050
+N_FFT = 1024
+HOP_LENGTH = 256
+N_MELS = 80
+FMAX = 8000
 
 
-def load_and_prepare_audio(
-    filepath: str,
-    target_sr: int = 22050,
+def _decode_with_ffmpeg(in_path: Path, target_sr: int) -> tuple[np.ndarray, int]:
+    if shutil.which("ffmpeg") is None:
+        raise RuntimeError(
+            f"Could not decode '{in_path.name}' natively and 'ffmpeg' is not installed on PATH. "
+            "Run 'pip install -U soundfile' (v0.11+ includes native MP3 decoding) or install ffmpeg."
+        )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_wav = Path(tmp_dir) / "decoded.wav"
+        cmd = [
+            "ffmpeg", "-y", "-i", str(in_path),
+            "-ac", "1",
+            "-ar", str(target_sr),
+            "-sample_fmt", "s16",
+            str(tmp_wav),
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise RuntimeError(f"ffmpeg failed to decode '{in_path.name}':\n{result.stderr}")
+        return librosa.load(str(tmp_wav), sr=target_sr, mono=True)
+
+
+def load_and_preprocess(
+    audio_path: str | Path,
+    target_sr: int = DEFAULT_SR,
     trim_db: float = 25.0,
 ) -> tuple[np.ndarray, int]:
-    """Load audio as mono float32, trim leading/trailing silence, and peak-normalize."""
-    # Load and resample to a consistent rate so FFT/Mel bins mean the same thing across clips
-    y, sr = librosa.load(filepath, sr=target_sr, mono=True)
+    path = Path(audio_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Audio file not found: {path}")
 
-    # Remove dead air at the start/end so plots focus on active speech
+    ext = path.suffix.lower()
+    if ext not in SUPPORTED_EXTENSIONS:
+        raise ValueError(
+            f"Unsupported audio format '{ext}' for '{path.name}'. "
+            f"Supported formats: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
+        )
+
+    try:
+        y, sr = librosa.load(str(path), sr=target_sr, mono=True)
+    except Exception:
+        y, sr = _decode_with_ffmpeg(path, target_sr)
+
     y_trimmed, _ = librosa.effects.trim(y, top_db=trim_db)
+    if len(y_trimmed) == 0:
+        raise ValueError(f"Audio '{path.name}' is silent after trimming (top_db={trim_db}).")
 
-    # Peak-normalize to [-1, 1] so louder recordings don't skew visual comparisons
-    peak = np.max(np.abs(y_trimmed))
+    peak = float(np.max(np.abs(y_trimmed)))
     if peak > 0:
         y_trimmed = y_trimmed / peak
 
     return y_trimmed, sr
 
 
-def compute_log_mel_spectrogram(
+def compute_log_mel(
     y: np.ndarray,
     sr: int,
-    n_fft: int = 1024,
-    hop_length: int = 256,
-    n_mels: int = 80,
-    fmax: int = 8000,
+    n_fft: int = N_FFT,
+    hop_length: int = HOP_LENGTH,
+    n_mels: int = N_MELS,
+    fmax: int = FMAX,
 ) -> np.ndarray:
-    """Compute an 80-band log-Mel spectrogram in decibels (dB)."""
-    # Step 1: Compute STFT power and project onto Mel filterbank
     mel_power = librosa.feature.melspectrogram(
         y=y,
         sr=sr,
@@ -50,170 +93,118 @@ def compute_log_mel_spectrogram(
         fmax=fmax,
         power=2.0,
     )
-
-    # Step 2: Convert power to decibels relative to the clip's peak energy (max = 0 dB)
-    mel_db = librosa.power_to_db(mel_power, ref=np.max)
-    return mel_db
+    return librosa.power_to_db(mel_power, ref=np.max)
 
 
-def plot_single_clip(
-    audio_path: str,
-    output_path: str,
-    sr: int = 22050,
-    n_fft: int = 1024,
-    hop_length: int = 256,
-    n_mels: int = 80,
-    fmax: int = 8000,
-) -> None:
-    """Plot and save aligned waveform and Mel-spectrogram for a single .wav file."""
-    y, sr = load_and_prepare_audio(audio_path, target_sr=sr)
-    mel_db = compute_log_mel_spectrogram(y, sr, n_fft, hop_length, n_mels, fmax)
+def plot_single(audio_path: Path, out_path: Path, sr_target: int, trim_db: float) -> None:
+    y, sr = load_and_preprocess(audio_path, target_sr=sr_target, trim_db=trim_db)
+    mel_db = compute_log_mel(y, sr)
 
-    duration = len(y) / sr
-    print(f"Loaded '{audio_path}' | sr={sr} Hz | duration={duration:.2f}s | mel_shape={mel_db.shape}")
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6), gridspec_kw={"height_ratios": [1, 2]})
 
-    fig, axes = plt.subplots(
-        2,
-        1,
-        figsize=(10, 6),
-        sharex=True,
-        gridspec_kw={"height_ratios": [1, 2]},
-    )
-
-    # Top panel: Time-domain waveform
     librosa.display.waveshow(y, sr=sr, ax=axes[0], color="#1f77b4")
-    axes[0].set_title(f"Waveform — {Path(audio_path).name}")
-    axes[0].set_ylabel("Amplitude")
+    axes[0].set_title(f"{audio_path.stem} ({audio_path.suffix.lower()}) — Waveform ({len(y) / sr:.2f}s)")
     axes[0].set_ylim(-1.05, 1.05)
+    axes[0].set_xlabel("Time (s)")
+    axes[0].set_ylabel("Amplitude")
 
-    # Bottom panel: Log-Mel spectrogram
     img = librosa.display.specshow(
         mel_db,
         sr=sr,
-        hop_length=hop_length,
+        hop_length=HOP_LENGTH,
         x_axis="time",
         y_axis="mel",
-        fmax=fmax,
+        fmax=FMAX,
         vmin=-80.0,
         vmax=0.0,
         cmap="magma",
         ax=axes[1],
     )
-    axes[1].set_title(f"Log-Mel Spectrogram (n_fft={n_fft}, hop={hop_length}, n_mels={n_mels})")
-    axes[1].set_ylabel("Frequency (Hz)")
+    axes[1].set_title(f"Log-Mel Spectrogram (n_fft={N_FFT}, hop={HOP_LENGTH}, n_mels={N_MELS})")
     axes[1].set_xlabel("Time (s)")
+    axes[1].set_ylabel("Frequency (Hz)")
 
-    fig.colorbar(img, ax=axes[1], format="%+2.0f dB")
-    fig.subplots_adjust(left=0.09, right=0.96, top=0.93, bottom=0.10, hspace=0.28)
+    fig.subplots_adjust(left=0.09, right=0.87, top=0.92, bottom=0.10, hspace=0.38)
+    cbar_ax = fig.add_axes([0.89, 0.10, 0.02, 0.48])
+    fig.colorbar(img, cax=cbar_ax, format="%+2.0f dB")
 
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, dpi=150)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(str(out_path), dpi=150)
     plt.close(fig)
-    print(f"Saved plot to '{output_path}'")
+    print(f"Saved single-clip analysis ({len(y) / sr:.2f}s @ {sr} Hz) -> '{out_path}'")
 
 
 def plot_comparison(
-    path_a: str,
-    path_b: str,
-    output_path: str,
-    label_a: str = "Speaker A",
-    label_b: str = "Speaker B",
-    sr: int = 22050,
-    n_fft: int = 1024,
-    hop_length: int = 256,
-    n_mels: int = 80,
-    fmax: int = 8000,
+    audio_a: Path,
+    audio_b: Path,
+    out_path: Path,
+    sr_target: int,
+    trim_db: float,
 ) -> None:
-    """Generate a 2x2 side-by-side comparison with identical amplitude and dB scales."""
     clips = [
-        (label_a, *load_and_prepare_audio(path_a, target_sr=sr)),
-        (label_b, *load_and_prepare_audio(path_b, target_sr=sr)),
+        (audio_a, *load_and_preprocess(audio_a, target_sr=sr_target, trim_db=trim_db)),
+        (audio_b, *load_and_preprocess(audio_b, target_sr=sr_target, trim_db=trim_db)),
     ]
 
-    fig, axes = plt.subplots(
-        2,
-        2,
-        figsize=(14, 7),
-        gridspec_kw={"height_ratios": [1, 2]},
-    )
+    fig, axes = plt.subplots(2, 2, figsize=(14, 7), gridspec_kw={"height_ratios": [1, 2]})
     img = None
 
-    for col, (label, y, clip_sr) in enumerate(clips):
-        mel_db = compute_log_mel_spectrogram(y, clip_sr, n_fft, hop_length, n_mels, fmax)
+    for col, (path, y, sr) in enumerate(clips):
+        mel_db = compute_log_mel(y, sr)
 
-        # Row 0: Waveform
-        librosa.display.waveshow(y, sr=clip_sr, ax=axes[0, col], color="#1f77b4")
-        axes[0, col].set_title(f"{label} — Waveform ({len(y) / clip_sr:.2f}s)")
+        librosa.display.waveshow(y, sr=sr, ax=axes[0, col], color="#1f77b4")
+        axes[0, col].set_title(f"{path.stem} — Waveform ({len(y) / sr:.2f}s)")
         axes[0, col].set_ylim(-1.05, 1.05)
+        axes[0, col].set_xlabel("Time (s)")
         axes[0, col].set_ylabel("Amplitude" if col == 0 else "")
 
-        # Row 1: Log-Mel Spectrogram (locked vmin/vmax for apples-to-apples energy reading)
         img = librosa.display.specshow(
             mel_db,
-            sr=clip_sr,
-            hop_length=hop_length,
+            sr=sr,
+            hop_length=HOP_LENGTH,
             x_axis="time",
             y_axis="mel",
-            fmax=fmax,
+            fmax=FMAX,
             vmin=-80.0,
             vmax=0.0,
             cmap="magma",
             ax=axes[1, col],
         )
-        axes[1, col].set_title(f"{label} — Log-Mel Spectrogram")
+        axes[1, col].set_title(f"{path.stem} — Log-Mel Spectrogram")
         axes[1, col].set_xlabel("Time (s)")
         axes[1, col].set_ylabel("Frequency (Hz)" if col == 0 else "")
 
-    # Leave room on the right for the shared colorbar without triggering tight_layout warnings
-    fig.subplots_adjust(
-        left=0.07,
-        right=0.89,
-        top=0.93,
-        bottom=0.10,
-        wspace=0.18,
-        hspace=0.28,
-    )
-    cbar_ax = fig.add_axes([0.91, 0.10, 0.018, 0.52])
+    fig.subplots_adjust(left=0.07, right=0.89, top=0.92, bottom=0.10, wspace=0.18, hspace=0.30)
+    cbar_ax = fig.add_axes([0.91, 0.10, 0.018, 0.50])
     fig.colorbar(img, cax=cbar_ax, format="%+2.0f dB")
 
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, dpi=150)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(str(out_path), dpi=150)
     plt.close(fig)
-    print(f"Saved comparison plot to '{output_path}'")
+    print(f"Saved two-speaker comparison -> '{out_path}'")
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Analyze and compare .wav or .mp3 voice clips using waveforms and log-Mel spectrograms."
+    )
+    parser.add_argument("audio", help="Path to primary .wav or .mp3 audio file.")
+    parser.add_argument("--compare", default=None, help="Optional second .wav or .mp3 file to compare side by side.")
+    parser.add_argument("--out", default="outputs/my_voice_mel.png", help="Output path for the generated PNG plot.")
+    parser.add_argument("--sr", type=int, default=DEFAULT_SR, help=f"Target sample rate in Hz (default: {DEFAULT_SR}).")
+    parser.add_argument("--trim-db", type=float, default=25.0, help="Silence trimming threshold in dB (default: 25.0).")
+    return parser.parse_args()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate Mel-spectrograms from .wav clips.")
-    parser.add_argument("wav_path", help="Path to the primary .wav file")
-    parser.add_argument("--compare", help="Optional second .wav file for side-by-side comparison")
-    parser.add_argument("--out", default="outputs/spectrogram.png", help="Output PNG path")
-    parser.add_argument("--sr", type=int, default=22050, help="Target sample rate (Hz)")
-    parser.add_argument("--n-fft", type=int, default=1024, help="FFT window size in samples")
-    parser.add_argument("--hop", type=int, default=256, help="Hop length between frames")
-    parser.add_argument("--mels", type=int, default=80, help="Number of Mel frequency bands")
-    args = parser.parse_args()
+    args = parse_args()
+    primary = Path(args.audio)
+    out_path = Path(args.out)
 
     if args.compare:
-        plot_comparison(
-            args.wav_path,
-            args.compare,
-            args.out,
-            label_a=Path(args.wav_path).stem,
-            label_b=Path(args.compare).stem,
-            sr=args.sr,
-            n_fft=args.n_fft,
-            hop_length=args.hop,
-            n_mels=args.mels,
-        )
+        plot_comparison(primary, Path(args.compare), out_path, args.sr, args.trim_db)
     else:
-        plot_single_clip(
-            args.wav_path,
-            args.out,
-            sr=args.sr,
-            n_fft=args.n_fft,
-            hop_length=args.hop,
-            n_mels=args.mels,
-        )
+        plot_single(primary, out_path, args.sr, args.trim_db)
 
 
 if __name__ == "__main__":
