@@ -16,3 +16,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .vscode/
+
+#local audio datasets (too large for Github)
+voice_data/
