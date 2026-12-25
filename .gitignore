@@ -1,0 +1,21 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Python bytecode & cache files
+__pycache__/
+*.py[cod]
+
+# Jupyter / Colab local checkpoints
+.ipynb_checkpoints/
+
+# Environment variables & secrets
+.env
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+
+#local audio datasets (too large for Github)
+voice_data/
