@@ -80,6 +80,12 @@ The voice generation application is designed to run in a Google Colab GPU enviro
 - Improve the user interface.
 - Support additional languages and speaker options.
 
+## Live Demo
+
+[Open Voice Cloning Studio](https://12de169f641faa08d7.gradio.live)
+
+Note: The live demo is hosted through Google Colab and is available only while the runtime is active.
+
 ## Acknowledgements
 
 This project uses [OpenVoice](https://github.com/myshell-ai/OpenVoice) by MyShell AI for voice cloning and tone color conversion.
