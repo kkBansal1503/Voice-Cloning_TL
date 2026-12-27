@@ -1,0 +1,15 @@
+{
+  "backend_used": "local-formant-transfer",
+  "text": "Hello from Tinkering Lab voice cloning week two prototype",
+  "language": "en",
+  "ref_a_f0": 121.49,
+  "clone_a_f0": 121.15,
+  "err_a_hz": 0.33,
+  "ref_b_f0": 242.31,
+  "clone_b_f0": 242.31,
+  "err_b_hz": 0.0,
+  "sim_a_a": 0.9877,
+  "sim_a_b": 0.8263,
+  "sim_b_b": 0.9749,
+  "sim_b_a": 0.8986
+}

@@ -279,3 +279,104 @@ def save_audio_analysis_dashboard(
 
     cv2.imwrite(str(out), canvas)
     return out
+
+
+def save_cloning_comparison_dashboard(
+    output_path: str,
+    text: str,
+    backend_used: str,
+    ref_a_mel: np.ndarray,
+    ref_a_times: np.ndarray,
+    clone_a_mel: np.ndarray,
+    clone_a_times: np.ndarray,
+    ref_b_mel: np.ndarray,
+    ref_b_times: np.ndarray,
+    clone_b_mel: np.ndarray,
+    clone_b_times: np.ndarray,
+    metrics: dict,
+    panel_size: Tuple[int, int] = (660, 290),
+) -> Path:
+    """
+    Build a 2x2 Log-Mel comparison dashboard + similarity verification footer
+    comparing Reference vs. Cloned outputs for two distinct speakers (Low vs. High F0).
+    """
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    mel_ticks = [(0.0, "40Hz"), (0.33, "500Hz"), (0.67, "2kHz"), (1.0, "8kHz")]
+
+    p1 = _render_heatmap_panel(
+        ref_a_mel,
+        ref_a_times,
+        y_ticks=mel_ticks,
+        title=f"1. Reference Speaker A (Low Voice | F0={metrics['ref_a_f0']:.0f} Hz)",
+        panel_size=panel_size,
+    )
+    p2 = _render_heatmap_panel(
+        clone_a_mel,
+        clone_a_times,
+        y_ticks=mel_ticks,
+        title=(
+            f"2. Cloned Speaker A (F0={metrics['clone_a_f0']:.0f} Hz | "
+            f"CosSim={metrics['sim_a_a']:.3f} vs Cross={metrics['sim_a_b']:.3f})"
+        ),
+        panel_size=panel_size,
+    )
+    p3 = _render_heatmap_panel(
+        ref_b_mel,
+        ref_b_times,
+        y_ticks=mel_ticks,
+        title=f"3. Reference Speaker B (High Voice | F0={metrics['ref_b_f0']:.0f} Hz)",
+        panel_size=panel_size,
+    )
+    p4 = _render_heatmap_panel(
+        clone_b_mel,
+        clone_b_times,
+        y_ticks=mel_ticks,
+        title=(
+            f"4. Cloned Speaker B (F0={metrics['clone_b_f0']:.0f} Hz | "
+            f"CosSim={metrics['sim_b_b']:.3f} vs Cross={metrics['sim_b_a']:.3f})"
+        ),
+        panel_size=panel_size,
+    )
+
+    pad = 14
+    banner_h = 46
+    footer_h = 62
+    ph, pw = p1.shape[:2]
+    grid_h = banner_h + 2 * ph + 3 * pad + footer_h
+    grid_w = 2 * pw + 3 * pad
+    canvas = np.full((grid_h, grid_w, 3), 232, dtype=np.uint8)
+
+    # Top banner
+    cv2.rectangle(canvas, (0, 0), (grid_w, banner_h), (20, 26, 34), cv2.FILLED)
+    short_text = text if len(text) <= 56 else text[:53] + "..."
+    banner_txt = f"Voice-Cloning_TL Week 2 MVP  |  Backend: {backend_used}  |  Text: \"{short_text}\""
+    cv2.putText(canvas, banner_txt, (16, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (245, 248, 252), 1, cv2.LINE_AA)
+
+    panels = [[p1, p2], [p3, p4]]
+    for r in range(2):
+        for c in range(2):
+            y = banner_h + pad + r * (ph + pad)
+            x = pad + c * (pw + pad)
+            canvas[y : y + ph, x : x + pw] = panels[r][c]
+
+    # Bottom verification footer strip
+    fy = banner_h + 2 * ph + 3 * pad
+    cv2.rectangle(canvas, (pad, fy), (grid_w - pad, fy + footer_h - pad), (252, 252, 252), cv2.FILLED)
+    cv2.rectangle(canvas, (pad, fy), (grid_w - pad, fy + footer_h - pad), (188, 196, 206), 1)
+    line1 = (
+        f"Speaker Verification (160-dim Log-Mel Cosine Similarity):   "
+        f"Clone A -> Ref A: {metrics['sim_a_a']:.3f} (vs Ref B: {metrics['sim_a_b']:.3f})   |   "
+        f"Clone B -> Ref B: {metrics['sim_b_b']:.3f} (vs Ref A: {metrics['sim_b_a']:.3f})"
+    )
+    line2 = (
+        f"Pitch Tracking Accuracy:   "
+        f"Speaker A: {metrics['ref_a_f0']:.1f} Hz -> {metrics['clone_a_f0']:.1f} Hz (err {metrics['err_a_hz']:.1f} Hz)   |   "
+        f"Speaker B: {metrics['ref_b_f0']:.1f} Hz -> {metrics['clone_b_f0']:.1f} Hz (err {metrics['err_b_hz']:.1f} Hz)"
+    )
+    cv2.putText(canvas, line1, (pad + 14, fy + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (28, 36, 48), 1, cv2.LINE_AA)
+    cv2.putText(canvas, line2, (pad + 14, fy + 39), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (65, 76, 92), 1, cv2.LINE_AA)
+
+    cv2.imwrite(str(out), canvas)
+    return out
