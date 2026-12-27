@@ -108,3 +108,44 @@ def generate_harmonic_tones_sample(sr: int = 22050, duration_sec: float = 2.0) -
 
     clip = np.concatenate([tones, chirp]).astype(np.float32)
     return peak_normalize(clip, target_peak=0.92)
+
+
+def generate_speaker_reference(
+    speaker_type: str = "low",
+    sr: int = 22050,
+    seed: int = 101,
+) -> np.ndarray:
+    """
+    Generate a distinct multi-syllable reference voice clip for Week 2 cloning evaluation:
+      - 'low' : deep baritone-like speaker (F0 ~ 115-130 Hz, scaled formants 0.85x)
+      - 'high': bright soprano-like speaker (F0 ~ 230-260 Hz, scaled formants 1.24x)
+    """
+    rng = np.random.default_rng(seed if speaker_type == "low" else seed + 7)
+    if speaker_type == "low":
+        f0_base, f_scale = 122.0, 0.85
+    elif speaker_type == "high":
+        f0_base, f_scale = 242.0, 1.24
+    else:
+        raise ValueError(f"Unknown speaker_type '{speaker_type}'. Use 'low' or 'high'.")
+
+    lead = np.zeros(int(0.15 * sr), dtype=np.float32)
+    gap = np.zeros(int(0.08 * sr), dtype=np.float32)
+    trail = np.zeros(int(0.15 * sr), dtype=np.float32)
+
+    vowel_specs = [
+        (0.45, 0.96, 1.05, [(730.0, 90.0, 1.4), (1090.0, 125.0, 1.0), (2440.0, 200.0, 0.45)]),
+        (0.42, 1.02, 1.08, [(530.0, 85.0, 1.3), (1840.0, 150.0, 1.05), (2480.0, 210.0, 0.45)]),
+        (0.46, 1.04, 0.94, [(320.0, 75.0, 1.3), (870.0, 115.0, 0.95), (2240.0, 195.0, 0.40)]),
+        (0.44, 0.98, 0.90, [(290.0, 75.0, 1.2), (2290.0, 175.0, 1.15), (3010.0, 230.0, 0.50)]),
+    ]
+
+    parts = [lead]
+    for dur, s_mult, e_mult, base_formants in vowel_specs:
+        scaled = [(fc * f_scale, bw, g) for fc, bw, g in base_formants]
+        syl = _synthesize_vowel_syllable(dur, sr, f0_base * s_mult, f0_base * e_mult, scaled)
+        parts.extend([syl, gap])
+    parts.append(trail)
+
+    clip = np.concatenate(parts)
+    clip = clip + rng.normal(0.0, 0.002, size=len(clip)).astype(np.float32)
+    return peak_normalize(clip, target_peak=0.92)
