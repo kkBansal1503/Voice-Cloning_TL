@@ -9,15 +9,20 @@ src/
   waveform_demo.py      # Load mono audio, compute stats, save waveform plot
   spectrogram_demo.py   # Compute & plot linear STFT spectrograms (dB)
   mel_demo.py           # Resample clips, compute Mel-spectrograms & compare voices
+  compare_clone.py      # Prepare mono reference clips & compare reference vs. clone WAVs
+  denoise.py            # Spectral-gating noise reduction & before/after Mel comparison
 tests/
   test_waveform_demo.py
   test_spectrogram_demo.py
   test_mel_demo.py
+  test_compare_clone.py
+  test_denoise.py
 samples/
   arctic_a0001.wav      # CMU ARCTIC reference clip (16 kHz mono, 3.88 s)
   my_voice.wav          # Matching personal voice sample (48 kHz stereo -> resampled to 16 kHz, 4.75 s)
-notebooks/              # Planned Colab notebooks (Week 2+)
-outputs/                # Generated PNG plots (gitignored)
+notebooks/
+  week2_xtts_mvp.ipynb  # Zero-shot XTTS-v2 Colab T4 GPU MVP notebook
+outputs/                # Generated WAVs & PNG plots (gitignored)
 ```
 
 Both sample clips speak the same sentence: *"Author of the danger trail, Philip Steels, etc."*
@@ -27,6 +32,11 @@ Both sample clips speak the same sentence: *"Author of the danger trail, Philip 
 - **Step 1 — Waveform & Basic Audio Stats (`src/waveform_demo.py`):** preserves native sample rate (`sr=None`, `mono=True`), computes Nyquist limit, duration, peak, and RMS amplitude, and saves `outputs/waveform.png`.
 - **Step 2 — Linear STFT Spectrogram (`src/spectrogram_demo.py`):** casts inputs to `float32`, validates parameters upfront, computes magnitude STFT in dB (`ref=np.max`), and saves `outputs/stft_linear.png` (plus optional `n_fft=512` vs. `4096` comparisons).
 - **Step 3 — Mel-Spectrogram & Two-Voice Comparison (`src/mel_demo.py`):** resamples mismatched sample rates to a common `16,000 Hz`, computes 80-band power Mel-spectrograms in dB (`ref=np.max`), and saves `outputs/mel_arctic.png` and a shared-scale side-by-side comparison `outputs/mel_comparison.png` (`0–8000 Hz`, `-80` to `0 dB`).
+
+## Week 2 & Week 3 (In Progress)
+
+- **Week 2 — Zero-Shot Voice Cloning MVP (`notebooks/week2_xtts_mvp.ipynb`, `src/compare_clone.py`):** prepares mono `22,050 Hz` PCM-16 reference clips, runs XTTS-v2 (`coqui-tts`) on a Colab T4 GPU with 2 test prompts and RTF logging, and compares reference vs. cloned WAVs on a shared `16 kHz` Mel scale.
+- **Week 3, Step 1 — Noise Reduction (`src/denoise.py`):** uses `noisereduce` spectral gating with automatic quiet-frame noise profiling (and non-stationary adaptive fallback when no quiet gaps exist), writes mono PCM-16 WAVs, reports RMS change in dB, and plots before/after Mel-spectrograms.
 
 ## Quickstart
 
@@ -42,7 +52,13 @@ Run locally from the repository root using the project virtual environment (`.ve
 # Step 3: Mel-spectrogram & side-by-side voice comparison
 .venv/bin/python -m src.mel_demo
 
-# Run all unit tests (19 tests)
+# Compare reference vs. cloned WAV (after downloading from Colab)
+.venv/bin/python -m src.compare_clone --ref samples/my_voice.wav --clone outputs/clone_my_voice_same.wav --out outputs/mel_clone_comparison.png
+
+# Denoise a recording & generate before/after Mel comparison
+.venv/bin/python -m src.denoise --in samples/my_voice.wav --out outputs/my_voice_denoised.wav --plot outputs/mel_denoise_comparison.png
+
+# Run all unit tests (36 tests)
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
@@ -51,8 +67,8 @@ Generated plots are saved under `outputs/` (ignored by git).
 ## Roadmap
 
 - **Week 1:** Sound waves, sampling rate, FFT/STFT, Mel-spectrograms, and voice comparison ✅
-- **Week 2:** Zero-shot voice cloning MVP on Google Colab (T4 GPU)
-- **Week 3:** Gradio studio UI (`noisereduce` + side-by-side spectrogram comparison)
+- **Week 2:** Zero-shot voice cloning MVP on Google Colab (T4 GPU) — code merged; Colab run logs pending
+- **Week 3:** `noisereduce` module ✅ → Gradio studio UI (next)
 - **Week 4:** Responsible AI notice/watermark, polish, documentation, and demo video
 
 ## Notes & Progress
