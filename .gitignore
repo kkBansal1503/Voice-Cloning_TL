@@ -1,0 +1,91 @@
+# ==============================================================================
+# Voice Cloning & Speech Synthesis Studio — .gitignore
+# ==============================================================================
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+
+# Testing, linting, and type-checking caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Streamlit cache and local secrets
+.streamlit/cache/
+.streamlit/secrets.toml
+
+# Model weights and ML library caches
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+.cache/
+hf_cache/
+huggingface_cache/
+torch_cache/
+coqui_cache/
+tts_cache/
+models/
+
+# Generated artifacts inside outputs/ (keep outputs/.gitkeep tracked)
+outputs/*.wav
+outputs/*.mp3
+outputs/*.ogg
+outputs/*.flac
+outputs/*.m4a
+outputs/*.png
+outputs/*.jpg
+outputs/*.jpeg
+outputs/*.svg
+outputs/*.json
+!outputs/.gitkeep
+
+# Keep data/.gitkeep tracked while ignoring personal recordings dropped in data/
+data/*.wav
+data/*.mp3
+data/*.ogg
+data/*.flac
+data/*.m4a
+!data/.gitkeep
+
+# Temporary audio and scratch files
+*.tmp
+*.temp
+tmp_*.wav
+tmp_*.mp3
+tmp_*.ogg
+*_temp.wav
+
+# Operating system metadata
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# VS Code temporary/user-specific files
+.vscode/.history/
+.vscode/*.log
+.vscode/.ropeproject

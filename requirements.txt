@@ -1,0 +1,37 @@
+# ==============================================================================
+# Voice Cloning & Speech Synthesis Studio — Dependencies
+# ==============================================================================
+# Core DSP, Streamlit UI, HTTP API, gTTS, and Testing Stack
+# This lightweight stack supports the Week 1 DSP analyzer, offline unit tests,
+# and the Streamlit Studio (including remote_api, gtts_fallback, and
+# demo_passthrough backends) without requiring model downloads.
+
+streamlit>=1.50.0
+numpy>=1.26.0,<3.0.0
+scipy>=1.11.0
+librosa>=0.10.2
+soundfile>=0.12.1
+matplotlib>=3.8.0
+noisereduce>=3.0.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+gTTS>=2.5.0
+pytest>=8.0.0
+
+# ------------------------------------------------------------------------------
+# Optional Local Voice Cloning Stack (Coqui XTTS-v2)
+# ------------------------------------------------------------------------------
+# Install PyTorch matching your CUDA/CPU environment first (see README.md).
+# Coqui XTTS-v2 may have Python version constraints depending on release:
+#   - On Python 3.10-3.12, the maintained `coqui-tts` fork (or legacy `TTS` on
+#     3.10-3.11) is recommended for broadest wheel compatibility.
+#   - On newer Python releases (e.g., 3.13/3.14), verify wheel availability
+#     before installing `torch`, `torchaudio`, and `coqui-tts`.
+#
+# Uncomment after verifying your Python and CUDA versions:
+# torch>=2.1.0
+# torchaudio>=2.1.0
+# coqui-tts>=0.24.0
+#
+# Optional developer linter:
+# ruff>=0.6.0
