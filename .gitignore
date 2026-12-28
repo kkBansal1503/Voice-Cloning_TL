@@ -8,3 +8,13 @@ sine_wave.png
 outputs/
 audio_samples/
 *.pyc
+# Voice cloning models and generated audio
+checkpoints/
+checkpoints_v2/
+outputs_v2/
+processed/
+*.pth
+*.ckpt
+*.wav
+*.m4a
+*.mp3
