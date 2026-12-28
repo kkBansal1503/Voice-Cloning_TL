@@ -15,6 +15,7 @@ llvmlite==0.50.0
 matplotlib==3.11.2
 msgpack==1.2.4
 narwhals==2.31.0
+noisereduce==3.0.3
 numba==0.68.1
 numpy==2.5.5
 packaging==26.4
@@ -30,6 +31,7 @@ scipy==1.18.1
 soundfile==0.14.0
 soxr==1.2.0
 threadpoolctl==3.8.0
+tqdm==4.70.2
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.1
