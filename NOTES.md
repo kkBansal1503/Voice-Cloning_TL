@@ -10,7 +10,7 @@ Running log of tools used, issues/bugs encountered, fixes, and key learnings (us
 - **Planned Libraries (checked for compatibility):**
   - Week 1: `librosa` (`1.1.0` installed in `.venv`), `matplotlib` (`3.11.2` installed in `.venv`), and Python stdlib `unittest`
   - Week 2 (Colab GPU): `coqui-tts` (Idiap community-maintained fork of Coqui TTS; supports Python 3.9–3.12 on Colab) or OpenVoice
-  - Week 3: `gradio` (Python 3.10+) + `noisereduce`
+  - Week 3: `noisereduce` (`3.0.3` installed in `.venv` cleanly on Python 3.14.10) + `gradio` (not yet installed)
 
 ## What Broke & How I Fixed It
 - **2026-12-16/17 (`pytest` missing in `.venv`):** `.venv` did not include `pytest`, so tests in `tests/test_waveform_demo.py` were written with Python's built-in `unittest` (`python -m unittest discover -s tests -v`).
@@ -21,6 +21,11 @@ Running log of tools used, issues/bugs encountered, fixes, and key learnings (us
 - **2026-12-20 (`librosa.stft` float requirement & plotting input guards):**
   - Passing integer lists or `int16` arrays to `librosa.stft` raises `librosa.exceptions.ParameterTypeError: Audio data must be floating-point`. Casting `y = np.asarray(y, dtype=np.float32)` in `compute_stft_db` keeps raw integer inputs working.
   - Added upfront validation in `plot_stft_spectrogram` (2D non-empty `S_db`, positive `sr` and `hop_length`) before `mkdir()` so invalid calls fail cleanly without creating empty directories.
+
+- **2026-12-28 (`noisereduce` stationary mode without `y_noise` crushed speech):**
+  - Calling `nr.reduce_noise(y, sr, stationary=True)` with no `y_noise` uses the *entire* recording (including speech) as the noise profile. On `samples/my_voice.wav`, speech RMS dropped from `0.09759` to `0.03425` (`-9.1 dB`), and a synthetic 440 Hz tone dropped similarly.
+  - Fix: added `estimate_noise_sample(y, sr)` in `src/denoise.py` to select the quietest non-silent `50 ms` frames (`rms > 1e-4`, bottom 20%, median `< 0.3 ×` typical active RMS) and pass them as `y_noise`, falling back to `stationary=False` adaptive mode if a clip has no quiet gaps.
+  - Also noticed `noisereduce`'s default `freq_mask_smooth_hz=500` attenuates a single razor-thin sine wave when surrounded by white noise, whereas multi-harmonic speech-like signals and real voice recordings stay well preserved.
 
 ## What I Learned
 - **2026-12-16 (Week 1, Step 1 — Digital Audio Basics):**
@@ -41,3 +46,6 @@ Running log of tools used, issues/bugs encountered, fixes, and key learnings (us
   - Mapping STFT power onto 80 Mel bands (`librosa.feature.melspectrogram` + `librosa.power_to_db(..., ref=np.max)`) expands the lower vocal range where human pitch and formants live, compressing upper frequencies.
   - Using identical `sr`, `n_fft`, `hop_length`, `n_mels`, `fmax`, and fixed color limits (`vmin=-80, vmax=0`) ensures side-by-side plots (`outputs/mel_comparison.png`) reflect speaker/recording differences rather than mismatched scales.
   - Comparing the same sentence (*"Author of the danger trail, Philip Steels, etc."*) showed matching syllable timing across ~`0.2–3.8 s`, distinct harmonic spacing and formant contours, slightly softer energy above ~`5 kHz` in `my_voice.wav`, a short silent lead-in (`~0–0.15 s`), and faint trailing room noise (`~3.8–4.75 s`).
+- **2026-12-28 (Week 3, Step 1 — Spectral Gating & `noisereduce`):**
+  - `noisereduce` applies **spectral gating** on top of STFT: it estimates the noise floor per frequency band, softens frequencies close to the noise floor by `prop_decrease` (`0.8` ≈ 80% reduction to avoid watery "musical noise" artifacts), and reconstructs the waveform via inverse STFT.
+  - Using `estimate_noise_sample` with `stationary=True, prop_decrease=0.8` on `samples/my_voice.wav` reduced trailing room noise (`3.9–4.7 s`) from RMS `0.000677` to `0.000151` (**-13.0 dB**) while keeping speech (`0.3–3.6 s`) at `0.097595 → 0.092862` (total `-0.44 dB`), visibly clearing the purple haze at the end of `outputs/mel_denoise_comparison.png`.
