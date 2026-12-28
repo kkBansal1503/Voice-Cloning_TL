@@ -16,3 +16,4 @@ checkpoints/
 *.pth
 *.pt
 .env
+.gradio/

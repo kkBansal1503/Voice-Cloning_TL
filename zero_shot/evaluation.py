@@ -2,23 +2,36 @@ import csv
 import torch
 import torchaudio
 import torch.nn.functional as F
+
 from pathlib import Path
+from functools import lru_cache
 from speechbrain.inference.classifiers import EncoderClassifier
 from speechbrain.utils.fetching import LocalStrategy
 
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
 DATASET = BASE_DIR / "dataset"
 OUTPUTS = BASE_DIR / "outputs"
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
+device = "cpu"
 
-# Load pretrained speaker recognition model
-encoder = EncoderClassifier.from_hparams(
-    source="speechbrain/spkrec-ecapa-voxceleb",
-    savedir=str(BASE_DIR / "checkpoints" / "ecapa"),
-    run_opts={"device": device},
-    local_strategy=LocalStrategy.COPY
-)
+
+# Load speaker recognition model only once
+@lru_cache(maxsize=1)
+def load_encoder():
+
+    print("Loading ECAPA-TDNN model...")
+
+    encoder = EncoderClassifier.from_hparams(
+        source="speechbrain/spkrec-ecapa-voxceleb",
+        savedir=str(BASE_DIR / "checkpoints" / "ecapa"),
+        run_opts={"device": device},
+        local_strategy=LocalStrategy.COPY
+    )
+
+    return encoder
+
 
 # Extract speaker embedding
 def get_embedding(audio_path):
@@ -30,57 +43,82 @@ def get_embedding(audio_path):
 
     # Resample to 16 kHz
     if sr != 16000:
+
         waveform = torchaudio.functional.resample(
             waveform, sr, 16000
         )
 
+    encoder = load_encoder()
+
     with torch.inference_mode():
-        embedding = encoder.encode_batch(waveform.to(device))
+
+        embedding = encoder.encode_batch(
+            waveform.to(device)
+        )
 
     return embedding.flatten()
 
 
-# Original speaker embedding
-original = get_embedding(DATASET / "reference.wav")
+# Compare two speaker embeddings
+def calculate_similarity(original_path, cloned_path):
 
-# Evaluate generated recordings
-for audio_file in sorted(OUTPUTS.glob("reference_*.wav")):
-
-    cloned = get_embedding(audio_file)
+    original = get_embedding(original_path)
+    cloned = get_embedding(cloned_path)
 
     similarity = F.cosine_similarity(
         original, cloned, dim=0
     ).item()
 
-    print("\nAudio:", audio_file.name)
-    print(f"Cosine Similarity: {similarity:.4f}")
+    return similarity
 
-results = []
 
-for audio_file in sorted(OUTPUTS.glob("reference_*.wav")):
+# Batch evaluation
+def evaluate_all():
 
-    cloned = get_embedding(audio_file)
+    original = get_embedding(
+        DATASET / "reference.wav"
+    )
 
-    similarity = F.cosine_similarity(
-        original, cloned, dim=0
-    ).item()
+    results = []
 
-    results.append([
-        audio_file.name,
-        round(similarity, 4)
-    ])
+    for audio_file in sorted(
+        OUTPUTS.glob("reference_*.wav")
+    ):
 
-    print("\nAudio:", audio_file.name)
-    print(f"Cosine Similarity: {similarity:.4f}")
+        cloned = get_embedding(audio_file)
 
-# Save evaluation results
-csv_path = OUTPUTS / "similarity_results.csv"
+        similarity = F.cosine_similarity(
+            original, cloned, dim=0
+        ).item()
 
-with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        results.append([
+            audio_file.name,
+            round(similarity, 4)
+        ])
 
-    writer = csv.writer(f)
-    writer.writerow(["Audio_File", "Cosine_Similarity"])
-    writer.writerows(results)
+        print("\nAudio:", audio_file.name)
+        print(f"Cosine Similarity: {similarity:.4f}")
 
-print("\nEvaluation results saved:", csv_path)
+    OUTPUTS.mkdir(exist_ok=True)
 
+    csv_path = OUTPUTS / "similarity_results.csv"
+
+    with open(
+        csv_path, "w", newline="", encoding="utf-8"
+    ) as f:
+
+        writer = csv.writer(f)
+
+        writer.writerow([
+            "Audio_File",
+            "Cosine_Similarity"
+        ])
+
+        writer.writerows(results)
+
+    print("\nEvaluation results saved:", csv_path)
+
+
+if __name__ == "__main__":
+
+    evaluate_all()

@@ -116,3 +116,87 @@ establish the effectiveness of audio preprocessing.
 - Real-time spectrogram comparison
 - Consent mechanism and synthetic audio disclosure
 - Final testing and demonstration
+## Interactive Voice Cloning Studio
+
+A Gradio-based web application for zero-shot voice cloning
+using XTTS-v2.
+
+### Features
+
+- Reference audio upload and microphone recording
+- English and Hindi speech generation
+- Optional silence trimming and noise reduction
+- Temperature and speaking speed controls
+- Speaker similarity evaluation using ECAPA-TDNN
+- Original and cloned Mel-spectrogram comparison
+- Inference time and Real-Time Factor measurement
+- Speaker consent validation
+
+### Running the Application
+
+Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Start the application:
+
+```bash
+python app.py
+```
+
+Open http://127.0.0.1:7860 in your browser.
+
+### Experimental Results
+
+Tested locally using an NVIDIA RTX 4050 Laptop GPU.
+
+#### Preprocessing Comparison
+
+Reference audio duration: 17.13 seconds.
+
+| Preprocessing | Cosine Similarity |
+|---|---:|
+| Disabled | 0.5415 |
+| Enabled | 0.5550 |
+
+#### Temperature Tuning
+
+Speaking speed: 1.0x
+Preprocessing: Enabled
+
+| Temperature | Cosine Similarity | RTF |
+|---|---:|---:|
+| 0.40 | 0.5539 | 0.656 |
+| 0.65 | 0.5691 | 0.575 |
+| 0.85 | 0.5777 | 0.544 |
+
+#### Speaking Speed Tuning
+
+Temperature: 0.85
+Preprocessing: Enabled
+
+| Speed | Cosine Similarity | RTF |
+|---|---:|---:|
+| 0.80x | 0.6152 | 0.457 |
+| 1.00x | 0.5777 | 0.544 |
+| 1.20x | 0.5969 | 0.619 |
+
+### Observations and Limitations
+
+- Audio preprocessing improved speaker similarity
+  in the recorded experiments.
+- Temperature and speaking speed influenced the
+  generated speech.
+- The cloned voice retained aspects of the original
+  speaker's timbre, although accent differences remained.
+- Results are preliminary single-trial measurements.
+  Further repeated experiments are required.
+- Cosine similarity is not a percentage of cloning accuracy.
+
+### Responsible Use
+
+Users must have explicit permission to use the reference
+voice. Generated speech is labelled as synthetic and
+must not be used for deceptive impersonation.
