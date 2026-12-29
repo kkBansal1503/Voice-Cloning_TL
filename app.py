@@ -12,6 +12,13 @@ from src.audio_analysis import analyze_audio, compare_speakers
 from src.audio_preprocess import DEFAULT_SAMPLE_RATE, get_audio_metadata, load_audio
 from src.audio_utils import validate_reference_audio
 from src.noise_reduction import denoise_audio_file
+from src.safety import (
+    DISCLOSURE_LIMITATION_NOTE,
+    add_audible_watermark,
+    build_disclosure_summary,
+    embed_wav_disclosure,
+    require_consent,
+)
 from src.voice_cloning import DEFAULT_XTTS_MODEL, VoiceCloner
 
 DEFAULT_OUTPUT_DIR = Path("outputs")
@@ -101,10 +108,17 @@ def synthesize_studio(
     language: str = "en",
     apply_denoise: bool = True,
     denoise_strength: float = 0.8,
+    consent_confirmed: bool = False,
+    apply_watermark: bool = True,
     cloner: VoiceCloner | None = None,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> tuple[str | None, str | None, str | None, str | None, str]:
-    """Run optional noise reduction, XTTS-v2 synthesis, and side-by-side comparison plotting."""
+    """Run consent check, noise reduction, XTTS-v2 synthesis, disclosure, and plots."""
+    try:
+        require_consent(consent_confirmed)
+    except ValueError as exc:
+        return reference_path, None, None, None, str(exc)
+
     if not reference_path:
         return None, None, None, None, "Please upload or record a 5-10 second reference clip."
 
@@ -159,9 +173,21 @@ def synthesize_studio(
             error_msg,
         )
 
+    final_wav = result.output_path
+    if apply_watermark:
+        final_wav = add_audible_watermark(final_wav, position="start")
+
+    disclosure_path = embed_wav_disclosure(
+        final_wav,
+        model_name=result.model_name,
+        language=result.language,
+        audible_watermark=apply_watermark,
+        consent_confirmed=consent_confirmed,
+    )
+
     compare_png = compare_speakers(
         orig_path,
-        result.output_path,
+        final_wav,
         output_path=out_dir / f"compare_{orig_path.stem}_vs_cloned_{tag}.png",
         label_a="Original Reference",
         label_b="Generated Cloned Speech",
@@ -178,12 +204,14 @@ def synthesize_studio(
     else:
         lines.append("Noise reduction: off")
     lines.append(f"Generated: {result.duration_sec:.2f}s | Inference time: {result.inference_time_sec:.2f}s")
-    lines.append(f"Saved WAV: {result.output_path}")
+    lines.append(build_disclosure_summary(apply_watermark, disclosure_path))
+    lines.append(f"Saved WAV: {final_wav}")
+    lines.append(f"Note: {DISCLOSURE_LIMITATION_NOTE}")
 
     return (
         str(orig_path),
         str(denoised_path) if denoised_path else None,
-        str(result.output_path),
+        str(final_wav),
         str(compare_png),
         "\n".join(lines),
     )
@@ -231,6 +259,14 @@ def build_studio_ui(cloner: VoiceCloner | None = None) -> gr.Blocks:
                     step=0.05,
                     label="Noise Reduction Strength",
                 )
+                consent_input = gr.Checkbox(
+                    label="I confirm I own this voice or have explicit permission from the speaker",
+                    value=False,
+                )
+                watermark_toggle = gr.Checkbox(
+                    label="Add audible AI-generated watermark chime",
+                    value=True,
+                )
                 with gr.Row():
                     preview_btn = gr.Button("Preview / Clean Reference")
                     generate_btn = gr.Button("Generate Cloned Speech", variant="primary")
@@ -266,13 +302,23 @@ def build_studio_ui(cloner: VoiceCloner | None = None) -> gr.Blocks:
             orig, denoised, plot, status = process_reference_preview(ref, denoise, strength)
             return orig, denoised, plot, status
 
-        def _on_generate(ref: str | None, txt: str, lang: str, denoise: bool, strength: float):
+        def _on_generate(
+            ref: str | None,
+            txt: str,
+            lang: str,
+            denoise: bool,
+            strength: float,
+            consent: bool,
+            watermark: bool,
+        ):
             return synthesize_studio(
                 ref,
                 txt,
                 language=lang,
                 apply_denoise=denoise,
                 denoise_strength=strength,
+                consent_confirmed=consent,
+                apply_watermark=watermark,
                 cloner=shared_cloner,
             )
 
@@ -283,7 +329,15 @@ def build_studio_ui(cloner: VoiceCloner | None = None) -> gr.Blocks:
         )
         generate_btn.click(
             fn=_on_generate,
-            inputs=[ref_input, text_input, language_input, denoise_toggle, denoise_strength],
+            inputs=[
+                ref_input,
+                text_input,
+                language_input,
+                denoise_toggle,
+                denoise_strength,
+                consent_input,
+                watermark_toggle,
+            ],
             outputs=[
                 orig_audio_out,
                 denoised_audio_out,

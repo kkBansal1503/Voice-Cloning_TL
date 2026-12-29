@@ -102,6 +102,8 @@ def test_synthesize_studio_end_to_end_with_mock_cloner(tmp_path: Path) -> None:
         language="en",
         apply_denoise=True,
         denoise_strength=0.75,
+        consent_confirmed=True,
+        apply_watermark=True,
         cloner=mock_cloner,
         output_dir=tmp_path / "studio_out",
     )
@@ -113,10 +115,15 @@ def test_synthesize_studio_end_to_end_with_mock_cloner(tmp_path: Path) -> None:
     assert "Synthesis complete" in status
     assert "xtts_v2" in status
     assert "enabled (strength=0.75)" in status
+    assert "consent confirmed" in status
 
     # Empty text validation returns helpful message without crashing.
     _, _, bad_cloned, _, bad_status = app.synthesize_studio(
-        str(orig_wav), "   ", cloner=mock_cloner, output_dir=tmp_path / "studio_out"
+        str(orig_wav),
+        "   ",
+        consent_confirmed=True,
+        cloner=mock_cloner,
+        output_dir=tmp_path / "studio_out",
     )
     assert bad_cloned is None
     assert "enter target text" in bad_status.lower()
