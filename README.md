@@ -15,6 +15,7 @@ I'm building this bottom-up so I understand each stage before adding the next:
 ## Local setup
 
 ```bash
-python3 -m venv .venv
+python3.13 -m venv .venv
 source .venv/bin/activate
-
+python -m pip install -r requirements.txt
+```
