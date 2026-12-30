@@ -1,0 +1,38 @@
+{
+  "backend_used": "local-formant-transfer",
+  "noisy_reference_wav": "data/speaker_noisy.wav",
+  "noisy_snr_db": 8.65,
+  "enhanced_snr_db": 16.71,
+  "snr_gain_db": 8.06,
+  "speakers": [
+    "Low (122Hz)",
+    "Mid (174Hz)",
+    "High (242Hz)"
+  ],
+  "similarity_matrix": [
+    [
+      0.9914,
+      0.9191,
+      0.8214
+    ],
+    [
+      0.9288,
+      0.9862,
+      0.8884
+    ],
+    [
+      0.8664,
+      0.9025,
+      0.9705
+    ]
+  ],
+  "diag_hits": 3,
+  "rate_slow_sec": 6.6,
+  "rate_normal_sec": 5.31,
+  "rate_fast_sec": 4.28,
+  "pitch_down_f0": 154.2,
+  "pitch_base_f0": 172.3,
+  "pitch_up_f0": 193.4,
+  "output_rms_dbfs": -19.74,
+  "output_peak_dbfs": -11.06
+}

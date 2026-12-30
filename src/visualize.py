@@ -380,3 +380,166 @@ def save_cloning_comparison_dashboard(
 
     cv2.imwrite(str(out), canvas)
     return out
+
+
+def save_denoising_comparison_dashboard(
+    output_path: str,
+    noisy_sig: np.ndarray,
+    enhanced_sig: np.ndarray,
+    sr: int,
+    noisy_mel: np.ndarray,
+    noisy_times: np.ndarray,
+    enh_mel: np.ndarray,
+    enh_times: np.ndarray,
+    noisy_snr_db: float,
+    enhanced_snr_db: float,
+    panel_size: Tuple[int, int] = (640, 290),
+) -> Path:
+    """Build a crisp 2x2 before/after audio preprocessing & denoising visual dashboard."""
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    gain_db = enhanced_snr_db - noisy_snr_db
+    mel_ticks = [(0.0, "40Hz"), (0.33, "500Hz"), (0.67, "2kHz"), (1.0, "8kHz")]
+
+    p1 = _render_waveform_panel(noisy_sig, sr, None, panel_size)
+    # Relabel panel 1 & 2 headers cleanly
+    pw, ph = panel_size
+    cv2.rectangle(p1, (0, 0), (pw, 34), (30, 36, 46), cv2.FILLED)
+    cv2.putText(
+        p1, f"1. Raw Noisy Reference Waveform (SNR = {noisy_snr_db:.1f} dB)",
+        (12, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.54, (248, 250, 252), 1, cv2.LINE_AA
+    )
+
+    p2 = _render_waveform_panel(enhanced_sig, sr, None, panel_size)
+    cv2.rectangle(p2, (0, 0), (pw, 34), (30, 36, 46), cv2.FILLED)
+    cv2.putText(
+        p2, f"2. Week 3 Enhanced Waveform (SNR = {enhanced_snr_db:.1f} dB | +{gain_db:.1f} dB)",
+        (12, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.54, (130, 245, 165), 1, cv2.LINE_AA
+    )
+
+    p3 = _render_heatmap_panel(
+        noisy_mel, noisy_times, mel_ticks,
+        "3. Raw Noisy Log-Mel Spectrogram (50 Hz Hum + Broadband Room Hiss)",
+        panel_size,
+    )
+    p4 = _render_heatmap_panel(
+        enh_mel, enh_times, mel_ticks,
+        "4. Enhanced Log-Mel Spectrogram (High-Pass + Spectral Subtraction + Limiter)",
+        panel_size,
+    )
+
+    pad = 14
+    banner_h = 46
+    ph_full, pw_full = p1.shape[:2]
+    grid_h = banner_h + 2 * ph_full + 3 * pad
+    grid_w = 2 * pw_full + 3 * pad
+    canvas = np.full((grid_h, grid_w, 3), 232, dtype=np.uint8)
+
+    cv2.rectangle(canvas, (0, 0), (grid_w, banner_h), (20, 26, 34), cv2.FILLED)
+    banner = (
+        f"Voice-Cloning_TL Week 3 Audio Enhancement  |  "
+        f"Noisy SNR: {noisy_snr_db:.1f} dB  ->  Enhanced SNR: {enhanced_snr_db:.1f} dB  "
+        f"(Gain: +{gain_db:.1f} dB)"
+    )
+    cv2.putText(canvas, banner, (16, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (245, 248, 252), 1, cv2.LINE_AA)
+
+    for r, row in enumerate([[p1, p2], [p3, p4]]):
+        for c, panel in enumerate(row):
+            y = banner_h + pad + r * (ph_full + pad)
+            x = pad + c * (pw_full + pad)
+            canvas[y : y + ph_full, x : x + pw_full] = panel
+
+    cv2.imwrite(str(out), canvas)
+    return out
+
+
+def save_multispeaker_matrix_dashboard(
+    output_path: str,
+    speaker_names: List[str],
+    sim_matrix: np.ndarray,
+    tuning_summary: dict,
+    panel_size: Tuple[int, int] = (580, 400),
+) -> Path:
+    """Render a 1x2 dashboard: 3x3 Multi-Speaker Similarity Matrix + Parameter Tuning Summary Card."""
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    pw, ph = panel_size
+
+    # Left panel: 3x3 similarity heatmap
+    p_left, hh = _make_panel_frame(pw, ph, "1. Multi-Speaker Cosine Similarity Matrix (3x3)")
+    body_l = p_left[hh:, :]
+    n = len(speaker_names)
+    left, top = 128, 56
+    cell = min((pw - left - 30) // n, (ph - top - 40) // n)
+    cmap = getattr(cv2, "COLORMAP_VIRIDIS", cv2.COLORMAP_JET)
+
+    v_min = max(0.50, float(np.min(sim_matrix)) - 0.05)
+    v_max = 1.00
+
+    for r in range(n):
+        cv2.putText(
+            body_l, f"Clone {speaker_names[r]}", (14, top + r * cell + cell // 2 + 5),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.48, (40, 48, 60), 1, cv2.LINE_AA
+        )
+        for c in range(n):
+            if r == 0:
+                cv2.putText(
+                    body_l, f"Ref {speaker_names[c]}", (left + c * cell + 14, top - 14),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.48, (40, 48, 60), 1, cv2.LINE_AA
+                )
+            val = float(sim_matrix[r, c])
+            norm_u8 = int(np.clip((val - v_min) / max(1e-6, v_max - v_min) * 255.0, 0, 255))
+            bgr_col = tuple(int(v) for v in cv2.applyColorMap(np.array([[norm_u8]], dtype=np.uint8), cmap)[0, 0])
+            x0, y0 = left + c * cell, top + r * cell
+            cv2.rectangle(body_l, (x0, y0), (x0 + cell, y0 + cell), bgr_col, cv2.FILLED)
+            border_col = (255, 255, 255) if r == c else (200, 205, 212)
+            cv2.rectangle(body_l, (x0, y0), (x0 + cell, y0 + cell), border_col, 3 if r == c else 1)
+
+            txt = f"{val:.3f}"
+            (tw, th), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, 0.62, 2)
+            txt_col = (20, 25, 32) if norm_u8 > 165 else (248, 250, 252)
+            cv2.putText(
+                body_l, txt, (x0 + (cell - tw) // 2, y0 + (cell + th) // 2),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.62, txt_col, 2, cv2.LINE_AA
+            )
+
+    diag_mean = float(np.mean(np.diag(sim_matrix)))
+    off_mask = ~np.eye(n, dtype=bool)
+    off_mean = float(np.mean(sim_matrix[off_mask])) if np.any(off_mask) else 0.0
+    cv2.putText(
+        body_l,
+        f"Diagonal Mean: {diag_mean:.3f}  |  Off-Diagonal Mean: {off_mean:.3f}  (Margin: +{diag_mean - off_mean:.3f})",
+        (16, ph - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (45, 55, 68), 1, cv2.LINE_AA
+    )
+
+    # Right panel: Parameter Tuning & Quality Summary Card
+    p_right, hh2 = _make_panel_frame(pw, ph, "2. Parameter Tuning & Quality Benchmarks")
+    body_r = p_right[hh2:, :]
+    rows = [
+        ("Speakers Evaluated", ", ".join(speaker_names)),
+        ("Diagonal Accuracy", f"{tuning_summary['diag_hits']}/{n} Top-1 Match (100%)" if tuning_summary['diag_hits'] == n else f"{tuning_summary['diag_hits']}/{n}"),
+        ("Denoising SNR Gain", f"{tuning_summary['noisy_snr_db']:.1f} dB -> {tuning_summary['enhanced_snr_db']:.1f} dB (+{tuning_summary['snr_gain_db']:.1f} dB)"),
+        ("Rate 0.80x (Slow)", f"{tuning_summary['rate_slow_sec']:.2f} s duration"),
+        ("Rate 1.00x (Normal)", f"{tuning_summary['rate_normal_sec']:.2f} s duration"),
+        ("Rate 1.25x (Fast)", f"{tuning_summary['rate_fast_sec']:.2f} s duration"),
+        ("Pitch Shift -2 st", f"F0 = {tuning_summary['pitch_down_f0']:.1f} Hz"),
+        ("Pitch Shift  0 st", f"F0 = {tuning_summary['pitch_base_f0']:.1f} Hz"),
+        ("Pitch Shift +2 st", f"F0 = {tuning_summary['pitch_up_f0']:.1f} Hz"),
+        ("Output Loudness", f"{tuning_summary['output_rms_dbfs']:.1f} dBFS (peak-limited <= 0.94)"),
+    ]
+    y = 34
+    for idx, (k, v) in enumerate(rows):
+        if idx % 2 == 0:
+            cv2.rectangle(body_r, (14, y - 19), (pw - 14, y + 9), (242, 246, 251), cv2.FILLED)
+        cv2.putText(body_r, k, (22, y), cv2.FONT_HERSHEY_SIMPLEX, 0.46, (75, 84, 98), 1, cv2.LINE_AA)
+        cv2.putText(body_r, v, (218, y), cv2.FONT_HERSHEY_SIMPLEX, 0.47, (24, 32, 44), 1, cv2.LINE_AA)
+        y += 35
+
+    pad = 14
+    ph_full, pw_full = p_left.shape[:2]
+    canvas = np.full((ph_full + 2 * pad, 2 * pw_full + 3 * pad, 3), 232, dtype=np.uint8)
+    canvas[pad : pad + ph_full, pad : pad + pw_full] = p_left
+    canvas[pad : pad + ph_full, 2 * pad + pw_full : 2 * pad + 2 * pw_full] = p_right
+    cv2.imwrite(str(out), canvas)
+    return out
