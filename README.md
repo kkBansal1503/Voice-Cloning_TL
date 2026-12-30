@@ -89,3 +89,38 @@ python3 src/week2_clone_demo.py --backend xtts --speaker path/to/reference.wav -
 # Run all Week 1 + Week 2 unit tests
 python3 -m unittest discover -s tests -v
 ```
+
+---
+
+## Week 3 Implementation (Audio Enhancement, Multi-Speaker Tuning & Streamlit Studio)
+
+### Visual & Quantitative Verification
+
+**1. Noisy Reference Enhancement — High-Pass + STFT Spectral Subtraction + Limiter (`8.6 dB` → `16.7 dB`, `+8.1 dB` SNR Gain)**
+![Week 3 Audio Denoising & Enhancement](outputs/week3/week3_denoising_enhancement.png)
+
+**2. 3×3 Multi-Speaker Similarity Matrix (`Low / Mid / High`) & Parameter Tuning Benchmarks**
+![Week 3 Multi-Speaker Matrix & Tuning](outputs/week3/week3_multispeaker_matrix.png)
+
+### What Was Added (Week 3)
+- `src/audio_enhance.py` (`highpass_fft_filter`, `denoise_spectral_subtraction`, `loudness_normalize_and_limit`, `enhance_reference_audio`, `evaluate_audio_quality`): removes DC offset and 50/60 Hz mic hum, denoises broadband room hiss via Hann overlap-add STFT spectral subtraction (`+8.1 dB` SNR gain), and normalizes output loudness to `-18 dBFS` with soft-knee peak limiting (`<= 0.94`).
+- `src/cloner.py` (`CloneParams`): adds live tunable cloning parameters (`speaking_rate`, `pitch_shift_semitones`, `timbre_strength`, `denoise_reference`, `target_rms_db`) across both backends.
+- `src/week3_studio_demo.py`: runs the full Week 3 benchmark — noisy reference enhancement (`data/speaker_noisy.wav`), 3×3 multi-speaker matrix (`data/speaker_low.wav`, `data/speaker_mid.wav`, `data/speaker_high.wav` — **3/3 Top-1 matches**, diagonal mean `0.983` vs. off-diagonal `0.888`), speaking-rate sweep (`0.80x` / `1.00x` / `1.25x`), and pitch-shift sweep (`-2` / `0` / `+2 st`).
+- `src/app_streamlit.py`: interactive **Streamlit Voice Cloning Studio** (`streamlit run src/app_streamlit.py`) supporting WAV upload or speaker presets, denoising & tuning sliders, in-browser audio playback, spectral visualization, and 1-click WAV download.
+- `tests/test_week3.py`: 4 new unit tests (**13 total** across Weeks 1–3) verifying SNR gain, speaking-rate & pitch-shift controls, 3×3 diagonal dominance, CLI artifact export, and Streamlit UI syntax.
+
+### How to Run (Week 3)
+```bash
+# Run the full Week 3 denoising, 3x3 multi-speaker matrix & tuning benchmark
+python3 src/week3_studio_demo.py --benchmark-week3 --backend local --save-output outputs/week3
+
+# Clone a noisy reference clip with denoising + custom speed & pitch tuning
+python3 src/week3_studio_demo.py --speaker data/speaker_noisy.wav --denoise --rate 1.1 --pitch-shift 1.5 --text "Custom tuned voice" --output outputs/week3/custom.wav
+
+# Launch the interactive Streamlit Voice Cloning Studio web UI
+pip install streamlit
+streamlit run src/app_streamlit.py
+
+# Run all Week 1 + Week 2 + Week 3 unit tests
+python3 -m unittest discover -s tests -v
+```

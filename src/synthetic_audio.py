@@ -116,17 +116,21 @@ def generate_speaker_reference(
     seed: int = 101,
 ) -> np.ndarray:
     """
-    Generate a distinct multi-syllable reference voice clip for Week 2 cloning evaluation:
-      - 'low' : deep baritone-like speaker (F0 ~ 115-130 Hz, scaled formants 0.85x)
-      - 'high': bright soprano-like speaker (F0 ~ 230-260 Hz, scaled formants 1.24x)
+    Generate a distinct multi-syllable reference voice clip for Week 2/3 cloning evaluation:
+      - 'low' : deep baritone-like speaker (F0 ~ 122 Hz, scaled formants 0.85x)
+      - 'mid' : neutral mid-register speaker (F0 ~ 174 Hz, scaled formants 1.03x)
+      - 'high': bright soprano-like speaker (F0 ~ 242 Hz, scaled formants 1.24x)
     """
-    rng = np.random.default_rng(seed if speaker_type == "low" else seed + 7)
+    seeds = {"low": seed, "mid": seed + 3, "high": seed + 7}
     if speaker_type == "low":
         f0_base, f_scale = 122.0, 0.85
+    elif speaker_type == "mid":
+        f0_base, f_scale = 174.0, 1.03
     elif speaker_type == "high":
         f0_base, f_scale = 242.0, 1.24
     else:
-        raise ValueError(f"Unknown speaker_type '{speaker_type}'. Use 'low' or 'high'.")
+        raise ValueError(f"Unknown speaker_type '{speaker_type}'. Use 'low', 'mid', or 'high'.")
+    rng = np.random.default_rng(seeds[speaker_type])
 
     lead = np.zeros(int(0.15 * sr), dtype=np.float32)
     gap = np.zeros(int(0.08 * sr), dtype=np.float32)
@@ -149,3 +153,30 @@ def generate_speaker_reference(
     clip = np.concatenate(parts)
     clip = clip + rng.normal(0.0, 0.002, size=len(clip)).astype(np.float32)
     return peak_normalize(clip, target_peak=0.92)
+
+
+def add_realistic_room_noise(
+    clean_signal: np.ndarray,
+    sr: int = 22050,
+    target_snr_db: float = 10.0,
+    seed: int = 77,
+) -> np.ndarray:
+    """
+    Add realistic room hiss + 50 Hz mains hum to a clean clip at a specified SNR (dB)
+    for testing Week 3 denoising and preprocessing pipelines.
+    """
+    rng = np.random.default_rng(seed)
+    n = len(clean_signal)
+    t = np.linspace(0.0, n / float(sr), n, endpoint=False, dtype=np.float64)
+
+    white = rng.normal(0.0, 1.0, size=n)
+    hum = 0.55 * np.sin(2.0 * np.pi * 50.0 * t) + 0.25 * np.sin(2.0 * np.pi * 60.0 * t)
+    noise = white + hum
+
+    sig_pow = float(np.mean(clean_signal.astype(np.float64) ** 2) + 1e-12)
+    noise_pow = float(np.mean(noise * noise) + 1e-12)
+    desired_noise_pow = sig_pow / (10.0 ** (target_snr_db / 10.0))
+    scaled_noise = noise * np.sqrt(desired_noise_pow / noise_pow)
+
+    noisy = clean_signal.astype(np.float64) + scaled_noise
+    return peak_normalize(noisy.astype(np.float32), target_peak=0.95)
