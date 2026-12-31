@@ -1,0 +1,5 @@
+﻿run,variant,epochs,checkpoint_repo,duration_s,peak,speaker_similarity,wer,asr_transcript
+run_8ep,base_xtts_v2,0,builtin/xtts_v2,7.69,1.000,0.7302,0.0000,"Hello, this is a voice cloning test generated directly from our studio app."
+run_8ep,ft_xtts_v2_8ep,8,kaineuralis/tts-ljspeech-ft-8ep,6.31,1.000,0.7460,0.0000,"Hello. This is a voice cloning test, generated directly from our studio app."
+run_20ep,base_xtts_v2,0,builtin/xtts_v2,8.95,1.000,0.7597,0.0769,"This is a voice cloning test, generated directly from our studio app."
+run_20ep,ft_xtts_v2_ljspeech_300,20,kaineuralis/tts-ljspeech-ft-300,8.67,1.000,0.6768,0.0000,"Hello, this is a voice cloning test generated directly from our studio app."

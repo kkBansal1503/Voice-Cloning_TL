@@ -1,0 +1,21 @@
+# Core Studio & Voice Cloning (app.py)
+coqui-tts
+torch
+torchaudio
+streamlit
+noisereduce
+soundfile
+
+# Audio Processing & Visualization (app.py, audio_analyzer.py)
+librosa
+matplotlib
+numpy
+
+# Quantitative Evaluation (evaluate.py)
+faster-whisper
+jiwer
+resemblyzer
+
+# Optional: XTTS-v2 Fine-Tuning (notebooks/xtts_ljspeech_finetune.ipynb)
+# coqui-tts-trainer
+# tensorboard

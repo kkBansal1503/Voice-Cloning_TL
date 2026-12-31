@@ -154,7 +154,16 @@ if ref_path is not None:
 else:
     active_ref_path = None
 
-if st.button("Generate Cloned Audio", type="primary", use_container_width=True):
+st.info(
+    "**Responsible AI Notice:** Only clone voices you own or have explicit permission to use. "
+    "Disclose generated audio as AI-generated."
+)
+consent_ok = st.checkbox(
+    "I confirm I have consent to clone this reference voice and will disclose it as AI-generated.",
+    value=False,
+)
+
+if st.button("Generate Cloned Audio", type="primary", use_container_width=True, disabled=not consent_ok):
     if not text.strip():
         st.warning("Please enter some text to speak.")
     elif active_ref_path is None:
