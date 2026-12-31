@@ -10,7 +10,7 @@ Running log of tools used, issues/bugs encountered, fixes, and key learnings (us
 - **Planned Libraries (checked for compatibility):**
   - Week 1: `librosa` (`1.1.0` installed in `.venv`), `matplotlib` (`3.11.2` installed in `.venv`), and Python stdlib `unittest`
   - Week 2 (Colab GPU): `coqui-tts` (Idiap community-maintained fork of Coqui TTS; supports Python 3.9–3.12 on Colab) or OpenVoice
-  - Week 3: `noisereduce` (`3.0.3` installed in `.venv` cleanly on Python 3.14.10) + `gradio` (not yet installed)
+  - Week 3: `noisereduce` (`3.0.3` installed in `.venv` cleanly on Python 3.14.10) + `gradio` (`6.34.0` installed in `.venv` cleanly on Python 3.14.10)
 
 ## What Broke & How I Fixed It
 - **2026-12-16/17 (`pytest` missing in `.venv`):** `.venv` did not include `pytest`, so tests in `tests/test_waveform_demo.py` were written with Python's built-in `unittest` (`python -m unittest discover -s tests -v`).
@@ -49,3 +49,8 @@ Running log of tools used, issues/bugs encountered, fixes, and key learnings (us
 - **2026-12-28 (Week 3, Step 1 — Spectral Gating & `noisereduce`):**
   - `noisereduce` applies **spectral gating** on top of STFT: it estimates the noise floor per frequency band, softens frequencies close to the noise floor by `prop_decrease` (`0.8` ≈ 80% reduction to avoid watery "musical noise" artifacts), and reconstructs the waveform via inverse STFT.
   - Using `estimate_noise_sample` with `stationary=True, prop_decrease=0.8` on `samples/my_voice.wav` reduced trailing room noise (`3.9–4.7 s`) from RMS `0.000677` to `0.000151` (**-13.0 dB**) while keeping speech (`0.3–3.6 s`) at `0.097595 → 0.092862` (total `-0.44 dB`), visibly clearing the purple haze at the end of `outputs/mel_denoise_comparison.png`.
+- **2026-12-31 (Week 3, Step 2 — Gradio Studio UI Architecture):**
+  - Keeping UI callbacks (`process_denoise_tab`, `process_compare_tab`, `process_inspect_tab`) separate from `build_app()` lets `unittest` test every tab directly with synthetic temp WAVs without starting a web server.
+  - Using a unique run subfolder (`outputs/studio/<prefix>_<id>/`) per button click prevents browsers from caching stale audio/PNG outputs across repeated runs.
+  - Gradio 6.x uses `gr.Blocks(title=...)` without a deprecated `theme=` argument on `Blocks`; `gr.Audio(type="filepath")` integrates directly with all existing `src/` path-based DSP functions.
+  - Minor note: on Python 3.14, constructing `gr.Blocks` emits benign internal `asyncio` `ResourceWarning: unclosed event loop` warnings during test exit; all 41 tests still pass cleanly.

@@ -1,8 +1,8 @@
 # Project Progress — Voice Cloning & Speech Synthesis Studio
 
-- **Current Week:** Week 3, Step 1 Done (28 Dec — Noise Reduction Module `src/denoise.py`); Week 2 Colab run logs pending
+- **Current Week:** Week 3, Step 2 Done (31 Dec — Gradio Audio Studio UI `src/app.py`); Week 2 Colab run logs pending
 - **Target Deadline:** 10 January (buffer: 9–10 January; target finish: 8 January)
-- **Last Commit Date:** 2026-12-26 (PR #100 merged Week 1 wrap-up; PR #102 merged Week 2 Colab notebook & `src/compare_clone.py` as `06c7dc2`)
+- **Last Commit Date:** 2026-12-28 (PR #116 merged `jaydeeppatel-ai-week3-denoise` into `upstream/jaydeeppatel-ai` as `ae0fb5d`)
 
 ## Done
 - Forked `kkBansal1503/Voice-Cloning_TL` as `jaydeeppatel-ai/Voice-Cloning_TL` and cloned into `/home/jaydeep/TL/Voice_Cloning`
@@ -28,17 +28,21 @@
   - Installed `noisereduce==3.0.3` in `.venv` (Python 3.14.10, pure-Python install with zero dependency conflicts)
   - Implemented `src/denoise.py` (`estimate_noise_sample`, `reduce_noise`, `compute_rms_change_db`, `denoise_audio_file`, `compare_denoised`, CLI) and `tests/test_denoise.py` (9 tests)
   - Ran `.venv/bin/python -m src.denoise` on `samples/my_voice.wav` → `outputs/my_voice_denoised.wav` and `outputs/mel_denoise_comparison.png` (trailing room noise `3.9–4.7 s` RMS dropped `0.000677 → 0.000151`, while speech `0.3–3.6 s` stayed `0.097595 → 0.092862`, total `-0.44 dB`)
-  - Ran full test suite: **36/36 tests passing** (`unittest`)
+  - Merged into `upstream/jaydeeppatel-ai` via PR #116 (`ae0fb5d`)
+- Completed Week 3, Step 2 (2026-12-31 — Local Gradio Audio Studio UI):
+  - Installed `gradio==6.34.0` in `.venv` cleanly on Python 3.14.10 (zero dependency conflicts with existing audio libraries)
+  - Implemented `src/app.py` with 3 tabs (**Denoise & Prepare Reference**, **Compare Two Voices**, **Inspect Single Clip**), responsible-AI notice banner, unique per-run output folders under `outputs/studio/` (gitignored), and clean `gr.Error` input guards
+  - Added `tests/test_app.py` (5 unit tests covering `build_app()`, all 3 callbacks, XTTS-v2 prep, default labels, and invalid/missing input errors)
+  - Verified all callbacks against `samples/arctic_a0001.wav` and `samples/my_voice.wav` and ran full test suite: **41/41 tests passing** (`unittest`)
 
 ## In Progress
-- Push `jaydeeppatel-ai-week3-denoise` and open PR targeting `jaydeeppatel-ai` (do not target `main`)
+- Push `jaydeeppatel-ai-week3-gradio` and open PR targeting `jaydeeppatel-ai` (do not target `main`)
 - Log Week 2 Google Colab T4 GPU execution results (cloned WAVs, latency, RTF, VRAM, listening notes) in `NOTES.md`
 
 ## Next
-1. Push `jaydeeppatel-ai-week3-denoise`, open & merge PR against `jaydeeppatel-ai`
-2. Week 3, Step 2: Build Gradio studio UI (wire in `noisereduce`, audio prep, and side-by-side Mel-spectrogram comparison)
-3. Log Week 2 Colab T4 XTTS-v2 run metrics and listening comparison (raw vs. denoised `my_voice.wav`)
-4. Week 4 (by 8 Jan): Responsible AI watermark/notice, polish, tests, docs, and 2-minute demo video
+1. Push `jaydeeppatel-ai-week3-gradio`, open & merge PR against `jaydeeppatel-ai`
+2. Log Week 2 Colab T4 XTTS-v2 run metrics and listening comparison (raw vs. denoised `my_voice.wav`)
+3. Week 4 (by 8 Jan): Responsible AI watermark/notice polish, final tests, docs, and 2-minute demo video
 
 ## Blockers / Open Questions
 - Week 2 Colab T4 execution outputs are not yet downloaded to `outputs/` or logged in `NOTES.md`.
