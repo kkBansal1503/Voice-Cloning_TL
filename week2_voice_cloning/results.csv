@@ -1,0 +1,13 @@
+exp,variant,lang,gen_time_s,pitch_ref_hz,pitch_gen_hz,pitch_diff_hz,ltas_corr
+E1_reflen,3s,en,3.4,108.5,109.2,0.6,0.954
+E1_reflen,6s,en,3.2,106.1,107.9,1.9,0.956
+E1_reflen,10s,en,3.5,105.5,109.2,3.7,0.965
+E2_noise,snr20dB,en,5.1,105.5,102.5,3.0,0.971
+E2_noise,snr10dB,en,13.9,105.5,93.9,11.5,0.937
+E2_noise,snr5dB,en,13.7,106.1,93.9,12.1,0.934
+E2_noise,clean,en,3.4,105.5,109.8,4.4,0.963
+E3_text,short,en,1.4,105.5,109.2,3.7,0.925
+E3_text,question,en,2.8,105.5,106.1,0.6,0.974
+E3_text,numbers,en,2.9,105.5,108.5,3.1,0.967
+E3_text,tongue,en,1.6,105.5,117.0,11.6,0.932
+E3_text,long,en,12.6,105.5,107.3,1.8,0.974
