@@ -30,6 +30,15 @@ def spectrogram(path, title):
     return fig
 
 
+def watermark(path):
+    y, sr = sf.read(path)
+    t = np.arange(int(0.2 * sr)) / sr
+    beep = 0.2 * np.sin(2 * np.pi * 1000 * t)
+    with sf.SoundFile(path, "w", samplerate=sr, channels=1) as f:
+        f.comment = "AI-generated voice (Voice Cloning Studio)"
+        f.write(np.concatenate([beep, y, beep]))
+
+
 def clone(reference, text, consent):
     if not consent:
         raise gr.Error("Please confirm you have permission to use this voice.")
@@ -45,6 +54,8 @@ def clone(reference, text, consent):
 
     tts.tts_to_file(text=text, speaker_wav=clean_path,
                     language="en", file_path=output_path)
+
+    watermark(output_path)
 
     return (output_path,
             spectrogram(reference, "Original"),
