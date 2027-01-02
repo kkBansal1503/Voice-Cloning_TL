@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-cloning-tl"
+version = "1.0.0"
+description = "Python voice cloning system with spectral analysis, STFT denoising, speaker embeddings, Coqui XTTS-v2 transfer learning, and Streamlit Studio UI."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24.0",
+    "opencv-python>=4.8.0",
+]
+
+[project.optional-dependencies]
+xtts = [
+    "coqui-tts>=0.24.0",
+]
+ui = [
+    "streamlit>=1.30.0",
+]
+
+[project.scripts]
+voice-cloner = "main:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = [
+    "app_streamlit",
+    "audio_enhance",
+    "audio_io",
+    "cloner",
+    "eval_suite",
+    "main",
+    "media_utils",
+    "record_voice_demo",
+    "speaker_encoder",
+    "spectral",
+    "synthetic_audio",
+    "visualize",
+    "week1_audio_demo",
+    "week2_clone_demo",
+    "week3_studio_demo",
+]

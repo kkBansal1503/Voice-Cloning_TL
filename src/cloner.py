@@ -9,7 +9,13 @@ import numpy as np
 
 from audio_enhance import enhance_reference_audio, loudness_normalize_and_limit
 from audio_io import load_wav, peak_normalize, save_wav, trim_silence
+from media_utils import DIRECT_WAV_EXTS, extract_audio_from_media
 from speaker_encoder import SpeakerProfile, compute_speaker_similarity, extract_speaker_profile
+
+DIGIT_WORDS = {
+    "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four",
+    "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine",
+}
 
 # Base neutral vowel formant frequencies (Hz): (F1, F2, F3)
 NEUTRAL_VOWEL_FORMANTS = {
@@ -126,8 +132,10 @@ class LocalVoiceTransferBackend:
 
     @staticmethod
     def _text_to_syllables(text: str) -> List[Tuple[str, bool]]:
-        """Convert text into [(vowel_key, is_word_end), ...] syllable tokens."""
-        words = re.findall(r"[A-Za-z]+", text.lower())
+        """Convert text (including digits & punctuation) into [(vowel_key, is_word_end), ...] tokens."""
+        # Expand digits into spoken words so numeric inputs synthesize cleanly
+        expanded = re.sub(r"[0-9]", lambda m: f" {DIGIT_WORDS[m.group(0)]} ", text or "")
+        words = re.findall(r"[A-Za-z]+", expanded.lower())
         if not words:
             return [("a", False), ("e", False), ("o", True)]
 
@@ -264,19 +272,31 @@ class VoiceCloner:
         speaker_name: Optional[str] = None,
         params: Optional[CloneParams] = None,
     ) -> CloneResult:
-        """Clone a speaker's voice from `reference_wav` and synthesize `text` to `output_wav`."""
+        """Clone a speaker's voice from any WAV/MP3/MP4 reference clip and synthesize `text`."""
         cfg = params or CloneParams()
-        ref_sig, ref_sr = load_wav(reference_wav, target_sr=self.sr)
-        if cfg.denoise_reference:
-            ref_sig = enhance_reference_audio(ref_sig, sr=ref_sr, denoise=True, target_rms_db=cfg.target_rms_db)
+        ref_path = Path(reference_wav)
 
-        name = speaker_name or Path(reference_wav).stem
-        ref_profile = extract_speaker_profile(ref_sig, sr=ref_sr, name=name)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            working_ref = reference_wav
+            if ref_path.suffix.lower() not in DIRECT_WAV_EXTS:
+                working_ref = str(
+                    extract_audio_from_media(
+                        str(ref_path),
+                        str(Path(tmpdir) / "extracted_ref.wav"),
+                        sr=self.sr,
+                    )
+                )
 
-        backend_name = self.active_backend_name()
-        if backend_name == "xtts-v2":
-            with tempfile.TemporaryDirectory() as tmpdir:
-                ref_for_xtts = reference_wav
+            ref_sig, ref_sr = load_wav(working_ref, target_sr=self.sr)
+            if cfg.denoise_reference:
+                ref_sig = enhance_reference_audio(ref_sig, sr=ref_sr, denoise=True, target_rms_db=cfg.target_rms_db)
+
+            name = speaker_name or ref_path.stem
+            ref_profile = extract_speaker_profile(ref_sig, sr=ref_sr, name=name)
+
+            backend_name = self.active_backend_name()
+            if backend_name == "xtts-v2":
+                ref_for_xtts = working_ref
                 if cfg.denoise_reference:
                     ref_for_xtts = str(save_wav(str(Path(tmpdir) / "denoised_ref.wav"), ref_sig, sr=ref_sr))
                 cloned_sig, out_sr = self._xtts.synthesize(
@@ -286,14 +306,14 @@ class VoiceCloner:
                     language=self.language,
                     sr=self.sr,
                 )
-        else:
-            cloned_sig, out_sr = self._local.synthesize(
-                text=text,
-                ref_profile=ref_profile,
-                output_wav=output_wav,
-                sr=self.sr,
-                params=cfg,
-            )
+            else:
+                cloned_sig, out_sr = self._local.synthesize(
+                    text=text,
+                    ref_profile=ref_profile,
+                    output_wav=output_wav,
+                    sr=self.sr,
+                    params=cfg,
+                )
 
         cloned_profile = extract_speaker_profile(cloned_sig, sr=out_sr, name=f"cloned_{name}")
         similarity = compute_speaker_similarity(ref_profile, cloned_profile)

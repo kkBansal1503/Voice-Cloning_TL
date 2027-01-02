@@ -1,5 +1,7 @@
 # Voice-Cloning_TL
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kkBansal1503/Voice-Cloning_TL/blob/sophmores/notebooks/Voice_Cloning_Colab_Demo.ipynb)
+
 ## About the Project
 The goal of this project is to build a Python-based voice cloning system using transfer learning that can take a short reference audio clip of a speaker and synthesize speech from text in that voice.
 
@@ -122,5 +124,41 @@ pip install streamlit
 streamlit run src/app_streamlit.py
 
 # Run all Week 1 + Week 2 + Week 3 unit tests
+python3 -m unittest discover -s tests -v
+```
+
+---
+
+## Week 4 Implementation (Cross-Voice Evaluation, Packaging, Colab Notebook & Demo Video)
+
+### 1. Cross-Voice & Multi-Input Evaluation Scorecard (`8/8 PASS`, Mean Sim `0.983`, Max Pitch Error `1.0 Hz`)
+![Week 4 Cross-Voice & Multi-Input Evaluation](outputs/week4/week4_cross_voice_evaluation.png)
+
+### 2. Showcase Demo Video (`outputs/week4/demo_video.mp4` — 720p H.264 + AAC Audio, 10.5s)
+![Week 4 Demo Video Preview](outputs/week4/week4_demo_preview.png)
+
+👉 **[Download / Watch `outputs/week4/demo_video.mp4`](outputs/week4/demo_video.mp4)** • **[Launch 1-Click Google Colab Notebook](notebooks/Voice_Cloning_Colab_Demo.ipynb)**
+
+### What Was Added (Week 4)
+- **Multi-format media ingestion (`src/media_utils.py`, `src/cloner.py`):** automatically extracts clean 22.05 kHz mono PCM WAV audio from `.mp4`, `.mov`, `.mp3`, `.m4a`, or `.wav` inputs via `ffmpeg`, and adds digit-to-word expansion (`0–9`) + safe punctuation/edge-case handling.
+- **Cross-voice & multi-input evaluation suite (`src/eval_suite.py`):** tests 4 voices (`Low`, `Mid`, `High`, and `8 dB SNR Noisy + Denoiser`) and 4 text stress cases (`Short`, `Long Technical`, `Numbers & Punctuation`, `Minimal`), achieving **8/8 PASS**, mean same-speaker cosine similarity **`0.983`** (`+0.060` margin vs. best impostor), max pitch error **`1.0 Hz`**, and `RTF = 0.034x` (`29x` faster than real-time).
+- **720p Showcase Demo Video Recorder (`src/record_voice_demo.py`):** generates `outputs/week4/demo_video.mp4` (252 frames @ 24 FPS with muxed audio track) and `outputs/week4/week4_demo_preview.png`.
+- **1-Click Google Colab Notebook (`notebooks/Voice_Cloning_Colab_Demo.ipynb`):** ready-to-run Colab notebook supporting unit tests, CPU benchmarks, and uploading any video/audio clip for pretrained **Coqui XTTS-v2** voice cloning on T4 GPU.
+- **Installable Packaging & Unified CLI (`pyproject.toml`, `src/main.py`, `tests/test_week4.py`):** installable via `pip install -e .` (add `.[xtts]` or `.[ui]` for XTTS-v2 / Streamlit), unified CLI `python3 src/main.py <week1|week2|week3|eval|record-demo|ui>`, and **18/18 passing unit tests** across Weeks 1–4.
+
+### Unified Quick Start (All 4 Weeks)
+```bash
+# Install as an editable package (optional extras: .[xtts], .[ui])
+pip install -e .
+
+# Unified CLI launcher
+python3 src/main.py week1 --generate-samples --save-output outputs
+python3 src/main.py week2 --benchmark --save-output outputs/week2
+python3 src/main.py week3 --benchmark-week3 --backend local --save-output outputs/week3
+python3 src/main.py eval --save-output outputs/week4
+python3 src/main.py record-demo --save-output outputs/week4
+python3 src/main.py ui
+
+# Run all 18 unit tests (Weeks 1-4)
 python3 -m unittest discover -s tests -v
 ```
