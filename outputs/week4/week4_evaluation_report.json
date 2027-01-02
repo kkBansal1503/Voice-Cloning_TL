@@ -1,0 +1,106 @@
+{
+  "backend_used": "local-formant-transfer",
+  "voice_passes": 4,
+  "input_passes": 4,
+  "total_cases": 8,
+  "voices": [
+    {
+      "label": "Low (122Hz)",
+      "ref_f0_hz": 121.5,
+      "cloned_f0_hz": 121.2,
+      "pitch_err_hz": 0.3,
+      "same_sim": 0.9878,
+      "best_impostor_sim": 0.9172,
+      "margin": 0.0706,
+      "rms_dbfs": -20.43,
+      "peak_amp": 0.274,
+      "latency_ms": 171.1,
+      "rtf": 0.0346,
+      "passed": true
+    },
+    {
+      "label": "Mid (174Hz)",
+      "ref_f0_hz": 172.9,
+      "cloned_f0_hz": 172.3,
+      "pitch_err_hz": 0.7,
+      "same_sim": 0.9848,
+      "best_impostor_sim": 0.942,
+      "margin": 0.0428,
+      "rms_dbfs": -19.8,
+      "peak_amp": 0.28,
+      "latency_ms": 167.0,
+      "rtf": 0.0338,
+      "passed": true
+    },
+    {
+      "label": "High (242Hz)",
+      "ref_f0_hz": 242.3,
+      "cloned_f0_hz": 242.3,
+      "pitch_err_hz": 0.0,
+      "same_sim": 0.9735,
+      "best_impostor_sim": 0.9177,
+      "margin": 0.0558,
+      "rms_dbfs": -19.76,
+      "peak_amp": 0.266,
+      "latency_ms": 175.4,
+      "rtf": 0.0355,
+      "passed": true
+    },
+    {
+      "label": "Noisy+Denoise",
+      "ref_f0_hz": 121.5,
+      "cloned_f0_hz": 120.5,
+      "pitch_err_hz": 1.0,
+      "same_sim": 0.9858,
+      "best_impostor_sim": 0.9132,
+      "margin": 0.0726,
+      "rms_dbfs": -20.28,
+      "peak_amp": 0.279,
+      "latency_ms": 167.2,
+      "rtf": 0.0338,
+      "passed": true
+    }
+  ],
+  "inputs": [
+    {
+      "label": "Short Greeting",
+      "text": "Hello Tinkering Lab",
+      "duration_sec": 1.54,
+      "latency_ms": 84.0,
+      "rtf": 0.0545,
+      "similarity": 0.9865,
+      "peak_amp": 0.274,
+      "passed": true
+    },
+    {
+      "label": "Long Technical Sentence",
+      "text": "Transfer learning voice cloning maps acoustic speaker embeddings to synthesized speech output.",
+      "duration_sec": 6.6,
+      "latency_ms": 209.6,
+      "rtf": 0.0317,
+      "similarity": 0.9861,
+      "peak_amp": 0.283,
+      "passed": true
+    },
+    {
+      "label": "Numbers & Punctuation",
+      "text": "Test 4: year 2026! Wait... does it handle 100 percent?",
+      "duration_sec": 6.13,
+      "latency_ms": 201.0,
+      "rtf": 0.0328,
+      "similarity": 0.9857,
+      "peak_amp": 0.283,
+      "passed": true
+    },
+    {
+      "label": "Minimal Edge Input",
+      "text": "Hi!",
+      "duration_sec": 0.43,
+      "latency_ms": 60.0,
+      "rtf": 0.138,
+      "similarity": 0.9793,
+      "peak_amp": 0.267,
+      "passed": true
+    }
+  ]
+}
